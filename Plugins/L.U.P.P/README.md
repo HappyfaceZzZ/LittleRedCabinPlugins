@@ -1,3 +1,10 @@
+<p align="center">
+  <a href="../../README.md">Hem</a> &nbsp;·&nbsp;
+  <a href="../../Plugins/Chorus/README.md">Chorus</a> &nbsp;·&nbsp;
+  <b>L.U.P.P</b> &nbsp;·&nbsp;
+  <a href="../../Flora/README.md">FLORA</a>
+</p>
+
 # L.U.P.P — Level, Unity & Precision Plugin
 
 ![L.U.P.P](docs/images/hero.png)

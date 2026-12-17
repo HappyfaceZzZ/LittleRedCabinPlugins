@@ -1,3 +1,10 @@
+<p align="center">
+  <a href="../README.md">Hem</a> &nbsp;·&nbsp;
+  <a href="../Plugins/Chorus/README.md">Chorus</a> &nbsp;·&nbsp;
+  <a href="../Plugins/L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
+  <b>FLORA</b>
+</p>
+
 # FLORA — design notes
 
 FLORA is the future modular effects platform from Little Red Cabin. There is no FLORA code yet;
