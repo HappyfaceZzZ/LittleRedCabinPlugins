@@ -63,7 +63,7 @@ python tools/compose.py <outdir> <promo_out>
   (`01_compare.png` .. `11_blind.png`, editor 1440x940).
 - `tools/synth_songs.py` synthesizes demo songs. `tools/compose.py` builds the hero, feature and overview
   images (it needs Inter fonts; the path is set in `FONTS`).
-- `docs/images/hero.png` and `overview.png` are used by the README.
+- `docs/images/lupp-hero.png` and `lupp-overview.png` are used by the README (renamed from hero/overview so GitHub's image cache cannot show an old version; give them a new name again if they change).
 - **Look at the screenshots after every UI change.** That is how layout bugs get caught.
 
 ## Architecture
