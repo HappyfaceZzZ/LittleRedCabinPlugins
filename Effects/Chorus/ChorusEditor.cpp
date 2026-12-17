@@ -9,6 +9,7 @@ namespace lrc::chorus
           visualizer (visuals, false),
           active (c, ids::bypass, theme::sage, true),
           modes (c, ids::algorithm),
+          dimensionButtons (c),
           sync (c, ids::sync, theme::sage),
           band (c, theme::sage),
           emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
@@ -28,6 +29,8 @@ namespace lrc::chorus
         addAndMakeVisible (visualizer);
         addAndMakeVisible (active);
         addAndMakeVisible (modes);
+        addChildComponent (dimensionButtons);
+        modes.setGap (12.0f);
         addAndMakeVisible (algorithmLock);
         addChildComponent (back);
         active.setTooltip ("Effect on / off (click-free bypass)");
@@ -99,12 +102,24 @@ namespace lrc::chorus
     {
         const auto algo = (Algorithm) juce::jlimit (0, 2, (int) ctx.value (ids::algorithm));
         const bool synced = ctx.value (ids::sync) >= 0.5f;
-        for (auto& k : advancedKnobs)
+        const int buttons = dimensionButtonMask ([this] (int i) { return ctx.value (registry()[i].id); });
+        for (auto* list : { &mainKnobs, &advancedKnobs })
+            for (auto& k : *list)
+            {
+                const int index = registry().indexOf (k->getParameterId());
+                bool enabled = isRelevant (index, algo, buttons);
+                if (k->getParameterId() == ids::division) enabled = enabled && synced;
+                if (k->isEnabled() != enabled) k->setEnabled (enabled);
+            }
+        if (const bool s = isRelevant (pSync, algo, buttons); sync.isEnabled() != s) sync.setEnabled (s);
+
+        // Dimension: the unit's buttons 1-4 sit on the selected DIMENSION key
+        const bool showButtons = algo == Algorithm::dimension;
+        if (dimensionButtons.isVisible() != showButtons)
         {
-            const int index = registry().indexOf (k->getParameterId());
-            bool enabled = isRelevant (index, algo);
-            if (k->getParameterId() == ids::division) enabled = synced;
-            if (k->isEnabled() != enabled) k->setEnabled (enabled);
+            dimensionButtons.setVisible (showButtons);
+            modes.setLabelInset ((int) Algorithm::dimension, showButtons ? (float) DimensionButtons::preferredWidth + 16.0f : 0.0f);
+            resized();
         }
         getKnob (ids::rate).repaint();
         const bool locked = ctx.locks != nullptr && ctx.locks->isLocked (ids::algorithm);
@@ -129,8 +144,11 @@ namespace lrc::chorus
         {
             // mode keys centred in the room between the title and the lock
             auto room = title.withTrimmedLeft (20).withTrimmedRight (28);
-            const int w = juce::jmin (3 * 160 + 2 * 14, room.getWidth());
+            const int w = juce::jmin (3 * 196 + 2 * 12, room.getWidth());
             modes.setBounds (room.withSizeKeepingCentre (w, 34));
+            const auto key = modes.getSegmentBounds ((int) Algorithm::dimension).toNearestInt() + modes.getPosition();
+            dimensionButtons.setBounds (key.withTrimmedLeft (key.getWidth() - DimensionButtons::preferredWidth - 10)
+                                           .withTrimmedRight (10));
         }
 
         r.removeFromTop (6);

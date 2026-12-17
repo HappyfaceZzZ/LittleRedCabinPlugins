@@ -88,11 +88,12 @@ int main (int argc, char** argv)
     for (auto* p : params) names.add (p->getName (64));
     std::printf ("  parameters: %s\n", names.joinIntoString (", ").toRawUTF8());
     // The effect's own parameters, then the ones every Little Red Cabin effect has
-    const juce::StringArray chorusNames { "Algorithm", "Rate", "Depth", "Delay", "Feedback", "Spread", "Mix" };
+    const juce::StringArray chorusNames { "Algorithm", "Rate", "Depth", "Delay", "Feedback", "Spread", "Mix",
+                                          "Dimension 1", "Dimension 2", "Dimension 3", "Dimension 4" };
     const juce::StringArray delayNames { "Algorithm", "Time", "Feedback", "Tone", "Mod", "Width", "Mix", "Sync", "Division",
                                          "Offset", "Low Cut", "High Cut", "Drive", "Duck", "Release", "Diffusion", "Freeze" };
     juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : chorusNames;
-    expectedNames.addArray (juce::StringArray { "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass" });
+    expectedNames.addArray (juce::StringArray { "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass", "Delta" });
     for (auto& n : expectedNames)
         check ("parameter exists: " + n, names.contains (n));
     check ("host bypass parameter", plugin->getBypassParameter() != nullptr);
@@ -184,6 +185,7 @@ int main (int argc, char** argv)
         else if (n == "Output") p->setValueNotifyingHost (0.5f);
         else if (n == "Bypass") p->setValueNotifyingHost (0.0f);
         else if (n == "Band") p->setValueNotifyingHost (0.0f);   // the focus band is an allpass, not bit-exact
+        else if (n == "Delta") p->setValueNotifyingHost (0.0f);  // delta plays output - input: silence at 0 % mix
     }
     plugin->setNonRealtime (true);
     juce::AudioBuffer<float> in (2, 512), out (2, 512);

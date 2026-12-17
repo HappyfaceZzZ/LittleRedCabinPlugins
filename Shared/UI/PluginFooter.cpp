@@ -1,4 +1,5 @@
 #include "PluginFooter.h"
+#include "../Parameters/CommonParameters.h"
 
 namespace lrc::ui
 {
@@ -23,6 +24,18 @@ namespace lrc::ui
         advanced.setTooltip ("Show the advanced controls");
         advanced.onClick = [this] { if (model.setAdvancedOpen) model.setAdvancedOpen (advanced.getToggleState()); };
         advanced.setToggleState (model.advancedOpen && model.advancedOpen(), juce::dontSendNotification);
+
+        // DELTA: hear only what the effect does (a listening aid bound to the shared parameter)
+        if (auto* p = c.getParameter (params::common::ids::delta))
+        {
+            addAndMakeVisible (delta);
+            delta.setOnDark (true, theme::terracotta);
+            delta.setTooltip (c.def (params::common::ids::delta).description);
+            deltaAttachment = std::make_unique<juce::ParameterAttachment> (*p,
+                [this] (float v) { delta.setToggleState (v >= 0.5f, juce::dontSendNotification); }, c.undoManager);
+            delta.onClick = [this] { deltaAttachment->setValueAsCompleteGesture (delta.getToggleState() ? 0.0f : 1.0f); };
+            deltaAttachment->sendInitialUpdate();
+        }
         startTimerHz (30);
     }
 
@@ -44,12 +57,13 @@ namespace lrc::ui
     {
         auto r = getLocalBounds().reduced (24, 10);
         dividers.clear();
-        const int meterW = (int) ((float) r.getWidth() * 0.215f);
+        const int meterW = (int) ((float) r.getWidth() * (delta.isVisible() ? 0.185f : 0.215f));
         inMeter.setBounds (r.removeFromLeft (meterW));
         r.removeFromLeft (16); dividers.push_back (r.getX()); r.removeFromLeft (16);
 
         // Right block: | ADVANCED  BYPASS (o)
-        auto right = r.removeFromRight (16 + 1 + 16 + 100 + 16 + 82 + 40);
+        const int deltaW = delta.isVisible() ? 64 + 8 : 0;
+        auto right = r.removeFromRight (16 + 1 + 16 + deltaW + 100 + 16 + 82 + 40);
         auto outArea = r.removeFromRight (meterW);
         r.removeFromRight (16); dividers.push_back (r.getRight()); r.removeFromRight (16);
 
@@ -60,6 +74,7 @@ namespace lrc::ui
         outMeter.setBounds (outArea);
 
         right.removeFromLeft (16); dividers.push_back (right.getX()); right.removeFromLeft (17);
+        if (deltaW > 0) { delta.setBounds (right.removeFromLeft (64).withSizeKeepingCentre (64, 28)); right.removeFromLeft (8); }
         advanced.setBounds (right.removeFromLeft (100).withSizeKeepingCentre (100, 28));
         right.removeFromLeft (16);
         autoGainLabel = right.removeFromLeft (82);

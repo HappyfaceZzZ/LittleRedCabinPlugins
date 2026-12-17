@@ -17,6 +17,7 @@ namespace lrc::params::common
         inline constexpr const char* bandHigh = "bandHigh";
         inline constexpr const char* bandSolo = "bandSolo";
         inline constexpr const char* autoGain = "autoGain";
+        inline constexpr const char* delta    = "delta";
     }
 
     // Ranges shared by the DSP (FocusBand) and the UI (FocusBandStrip)
@@ -43,6 +44,18 @@ namespace lrc::params::common
                        "Upper edge of the focus band (24 dB/oct Linkwitz-Riley)." });
         d.push_back (toggle (ids::bandSolo, "Band Solo", false,
                              "Listen to the processed band alone (a listening aid; not saved in presets)."));
+    }
+
+    // Delta: hear only what the effect changes (output minus input). A listening aid,
+    // like band solo: never in presets, never randomized. Added in a later version, so
+    // it is appended at the end of each registry with host parameter version 2.
+    inline void addDelta (std::vector<ParameterDefinition>& d)
+    {
+        auto p = toggle (ids::delta, "Delta", false,
+                         "Hear only what the effect adds or changes: the output minus the input. "
+                         "A listening aid; not saved in presets.");
+        p.versionHint = 2;
+        d.push_back (p);
     }
 
     inline void addAutoGain (std::vector<ParameterDefinition>& d)

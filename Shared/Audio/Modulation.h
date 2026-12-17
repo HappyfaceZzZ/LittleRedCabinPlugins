@@ -30,10 +30,14 @@ namespace lrc::dsp
             case LfoShape::roundedTriangle:
             {
                 // Triangle with softened peaks: a constant slope (steady pitch offset)
-                // through most of the cycle, without the corner "jumps" of a pure
-                // triangle when the direction reverses.
+                // through 85 % of the cycle, then a parabolic turn instead of the corner
+                // "jump" of a pure triangle (an integrated astable square, as in BBD
+                // choruses). Max slope 4 / 0.925 per cycle.
                 const float t = (float) (p < 0.5 ? 4.0 * p - 1.0 : 3.0 - 4.0 * p);
-                return t * (1.5f - 0.5f * t * t);
+                constexpr float a = 0.85f, peak = 0.5f * (1.0f + a);
+                const float u = std::abs (t);
+                const float y = u <= a ? u : a + (u - a) - (u - a) * (u - a) / (2.0f * (1.0f - a));
+                return std::copysign (y / peak, t);
             }
             case LfoShape::sine:
             default:

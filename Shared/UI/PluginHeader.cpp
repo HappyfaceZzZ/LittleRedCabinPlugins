@@ -7,7 +7,7 @@ namespace lrc::ui
     {
         for (auto* b : { (juce::Button*) &prevButton, (juce::Button*) &nextButton, (juce::Button*) &undoButton,
                          (juce::Button*) &redoButton, (juce::Button*) &settingsButton, (juce::Button*) &aButton,
-                         (juce::Button*) &bButton, (juce::Button*) &profileButton, (juce::Button*) &randomButton })
+                         (juce::Button*) &bButton })
             addAndMakeVisible (b);
 
         prevButton.onClick = [this] { if (model.previousPreset) model.previousPreset(); refresh(); };
@@ -21,28 +21,16 @@ namespace lrc::ui
         bButton.setTooltip ("Compare: settings B");
         aButton.setConnectedEdges (juce::Button::ConnectedOnRight);
         bButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
-        profileButton.setConnectedEdges (juce::Button::ConnectedOnRight);
-        profileButton.setDropdownArrow (true);
-        randomButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
-        profileButton.setTooltip ("Sound character used by Randomize");
-        randomButton.setTooltip ("Randomize within the selected sound character (locked controls stay)");
-        randomButton.setFill (theme::mustard);
-        randomButton.setIcon (icons::Icon::dice);
-        profileButton.onClick = [this]
-        {
-            if (! model.profileNames) return;
-            juce::PopupMenu menu;
-            menu.addSectionHeader ("Randomize character");
-            const auto names = model.profileNames();
-            const int current = model.profileIndex ? model.profileIndex() : -1;
-            for (int i = 0; i < names.size(); ++i) menu.addItem (i + 1, names[i], true, i == current);
-            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&profileButton),
-                                [sp = juce::Component::SafePointer<PluginHeader> (this)] (int r)
-                                {
-                                    if (sp != nullptr && r > 0 && sp->model.setProfile) { sp->model.setProfile (r - 1); sp->refresh(); }
-                                });
-        };
-        randomButton.onClick = [this] { if (model.randomize) model.randomize(); refresh(); };
+        RandomizeControl::Model rm;
+        rm.profileNames = model.profileNames;
+        rm.profileDescriptions = model.profileDescriptions;
+        rm.profileIndex = model.profileIndex;
+        rm.setProfile = model.setProfile;
+        rm.intensity = model.randomIntensity;
+        rm.setIntensity = model.setRandomIntensity;
+        rm.randomize = [this] { if (model.randomize) model.randomize(); refresh(); };
+        randomizer = std::make_unique<RandomizeControl> (std::move (rm));
+        addAndMakeVisible (*randomizer);
         prevButton.setColours (theme::textPrimary, theme::textSecondary);
         nextButton.setColours (theme::textPrimary, theme::textSecondary);
         refresh();
@@ -66,12 +54,11 @@ namespace lrc::ui
         const int ab = model.abSlot ? model.abSlot() : 0;
         aButton.setToggleState (ab == 0, juce::dontSendNotification);
         bButton.setToggleState (ab == 1, juce::dontSendNotification);
-        if (model.profileNames && model.profileIndex)
+        if (randomizer != nullptr)
         {
-            const auto names = model.profileNames();
-            const int i = model.profileIndex();
-            const auto text = juce::isPositiveAndBelow (i, names.size()) ? names[i] : juce::String ("Profile");
-            if (profileButton.getButtonText() != text) profileButton.setButtonText (text);
+            randomizer->refresh();
+            const int w = randomizer->getPreferredWidth();
+            if (w > randomizer->getWidth() && getWidth() > 0) resized();
         }
     }
 
@@ -90,8 +77,8 @@ namespace lrc::ui
         r.removeFromRight (10);
         dividers.push_back (r.getRight());
         r.removeFromRight (12);
-        randomButton.setBounds (centreY (r.removeFromRight (124)));
-        profileButton.setBounds (centreY (r.removeFromRight (108)).translated (1, 0));
+        // Fixed width for the longest character name, so the layout never jumps
+        randomizer->setBounds (centreY (r.removeFromRight (juce::jmax (150, randomizer->getPreferredWidth()))));
         r.removeFromRight (12);
         dividers.push_back (r.getRight());
         r.removeFromRight (12);

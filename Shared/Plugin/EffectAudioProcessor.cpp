@@ -52,7 +52,8 @@ namespace lrc::plugin
 
     static std::vector<std::string> idsNotInPresets (const EffectInfo& i)
     {
-        std::vector<std::string> ids { i.bypassId, params::common::ids::bandSolo, params::common::ids::autoGain };
+        std::vector<std::string> ids { i.bypassId, params::common::ids::bandSolo, params::common::ids::autoGain,
+                                       params::common::ids::delta };
         ids.insert (ids.end(), i.notInPresets.begin(), i.notInPresets.end());
         return ids;
     }
@@ -189,6 +190,9 @@ namespace lrc::plugin
         o.locked = locks.mask();
         std::vector<int> excluded;
         if (bypassIndex >= 0) excluded.push_back (bypassIndex);   // never randomize bypass
+        // Listening aids are never randomized
+        for (const char* id : { params::common::ids::delta, params::common::ids::bandSolo })
+            if (const int k = reg.indexOf (id); k >= 0) excluded.push_back (k);
         for (auto& id : info.neverRandomized)
             if (const int k = reg.indexOf (id); k >= 0) excluded.push_back (k);
         for (int k : excluded) o.locked[(size_t) k] = true;

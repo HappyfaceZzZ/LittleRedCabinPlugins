@@ -54,7 +54,7 @@ namespace lrc::chorus
                   c (ids::spread, 55, 90), c (ids::mix, 25, 45), c (ids::highCut, 4500, 9000), c (ids::color, 25, 55),
                   c (ids::drift, 15, 40), c (ids::lowCut, 60, 150) },
                 safety, gain });
-            v.push_back ({ "lush", "Lush", "Ensemble voices, moderate depth, wide spread.",
+            v.push_back ({ "lush", "Lush", "Ensemble mode, moderate depth, wide spread.",
                 { algo ({ 1 }, { 1 }),
                   c (ids::rate, 0.3f, 1.4f), c (ids::depth, 40, 70), c (ids::delay, 12, 28), c (ids::feedback, -10, 20),
                   c (ids::spread, 80, 100), c (ids::mix, 35, 55), c (ids::drift, 25, 55), c (ids::highCut, 9000, 18000),

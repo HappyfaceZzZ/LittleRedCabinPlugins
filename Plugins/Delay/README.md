@@ -15,19 +15,19 @@ Ett delay med tre algoritmer som skiljer sig i själva ljudbehandlingen: **Tape*
 förinställningar, A/B, ångra/gör om och smart slumpning. Version 1.1 lägger till **Lo-Fi** och
 **Shift** i loopen, ett **M/S**-läge och en **filtervy** där du drar i loopens filter.
 
-![Eko](../../docs/screenshots/eko-tape.png)
+![Eko](../../docs/screenshots/eko-v2-tape.png)
 
 | Digital, ping-pong | Diffuse | Avancerat läge |
 |---|---|---|
-| ![Digital](../../docs/screenshots/eko-digital.png) | ![Diffuse](../../docs/screenshots/eko-diffuse.png) | ![Avancerat](../../docs/screenshots/eko-advanced.png) |
+| ![Digital](../../docs/screenshots/eko-v2-digital.png) | ![Diffuse](../../docs/screenshots/eko-v2-diffuse.png) | ![Avancerat](../../docs/screenshots/eko-v2-advanced.png) |
 
 | Fokusband | Freeze | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/eko-band.png) | ![Freeze](../../docs/screenshots/eko-frozen.png) | ![Kompakt](../../docs/screenshots/eko-compact.png) |
+| ![Band](../../docs/screenshots/eko-v2-band.png) | ![Freeze](../../docs/screenshots/eko-v2-frozen.png) | ![Kompakt](../../docs/screenshots/eko-v2-compact.png) |
 
 | Filtervyn (1.1) | Shimmer: Shift +12 och M/S (1.1) |
 |---|---|
-| ![Filter](../../docs/screenshots/eko-filter.png) | ![Shimmer](../../docs/screenshots/eko-shimmer.png) |
+| ![Filter](../../docs/screenshots/eko-v2-filter.png) | ![Shimmer](../../docs/screenshots/eko-v2-shimmer.png) |
 
 ## Bygga
 
@@ -103,7 +103,8 @@ De tre 1.1-parametrarna ligger sist, så tidigare id:n och deras ordning är of�
 projekt eller en förinställning från 1.0 laddas med dem på standardvärdena och låter som förut
 (testat).
 
-Därtill de gemensamma `bandOn`, `bandLow`, `bandHigh`, `bandSolo` och `autoGain`. Med Sync på
+Därtill de gemensamma `bandOn`, `bandLow`, `bandHigh`, `bandSolo` och `autoGain`, och `delta`
+(1.2, sist i listan): DELTA i sidfoten spelar bara det effekten ändrar, alltså utsignalen minus insignalen. Med Sync på
 blir Time-ratten en notvärdesratt på samma plats.
 
 ## Algoritmer

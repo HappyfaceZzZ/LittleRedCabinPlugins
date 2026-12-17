@@ -9,6 +9,7 @@
 // Logical size 1000 x 480; the host scales it.
 
 #include "ChorusVisualizer.h"
+#include "DimensionButtons.h"
 #include "../../Shared/UI/RotaryKnob.h"
 #include "../../Shared/UI/Controls.h"
 #include "../../Shared/UI/FocusBandStrip.h"
@@ -37,6 +38,7 @@ namespace lrc::chorus
         // Access for tests and screenshots
         ui::RotaryKnob& getKnob (const std::string& id);
         ChorusVisualizer& getVisualizer() { return visualizer; }
+        DimensionButtons& getDimensionButtons() { return dimensionButtons; }
         ui::FocusBandStrip& getBandStrip() { return band; }
         void refreshStates();
 
@@ -47,6 +49,7 @@ namespace lrc::chorus
         ChorusVisualizer visualizer;
         ui::ToggleSwitch active;
         ui::SegmentedControl modes;
+        DimensionButtons dimensionButtons;
         ui::IconButton algorithmLock { "Lock the algorithm when randomizing", ui::icons::Icon::lockOpen };
         ui::IconButton back { "Back to the chain", ui::icons::Icon::chevronLeft };
         std::vector<std::unique_ptr<ui::RotaryKnob>> mainKnobs, advancedKnobs;

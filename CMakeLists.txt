@@ -101,6 +101,7 @@ set(LRC_SHARED_JUCE_SOURCES
     Shared/UI/LevelMeter.cpp
     Shared/UI/PluginHeader.cpp
     Shared/UI/PluginFooter.cpp
+    Shared/UI/RandomizeControl.cpp
     Shared/Presets/PresetManager.cpp
     Shared/Plugin/EffectAudioProcessor.cpp
     Shared/Plugin/EffectPluginEditor.cpp)
@@ -177,6 +178,15 @@ if(LRC_BUILD_TESTS)
     target_compile_definitions(LrcHostTest PRIVATE
         JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(LrcHostTest PRIVATE
+        juce::juce_audio_processors juce::juce_audio_formats
+        juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+    # Measures any VST3 effect with a test signal (comparison with reference plugins)
+    juce_add_console_app(LrcMeasure PRODUCT_NAME "LrcMeasure")
+    target_sources(LrcMeasure PRIVATE Tests/PluginMeasure.cpp)
+    target_compile_definitions(LrcMeasure PRIVATE
+        JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(LrcMeasure PRIVATE
         juce::juce_audio_processors juce::juce_audio_formats
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()

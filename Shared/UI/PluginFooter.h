@@ -1,7 +1,7 @@
 #pragma once
 
 // Compact espresso footer of a standalone effect plugin:
-//   IN [meters] | OUTPUT [slider] value | OUT [meters] | ADVANCED | AUTO GAIN (switch)
+//   IN [meters] | OUTPUT [slider] value | OUT [meters] | DELTA  ADVANCED | AUTO GAIN (switch)
 // Bypass lives in each effect's title bar (its on/off switch) and in the host.
 
 #include "Controls.h"
@@ -43,7 +43,8 @@ namespace lrc::ui
         LevelMeter inMeter, outMeter;
         HorizontalSlider output;
         ToggleSwitch autoGain;
-        KeyButton advanced { "Advanced" };
+        KeyButton advanced { "Advanced" }, delta { "Delta" };
+        std::unique_ptr<juce::ParameterAttachment> deltaAttachment;
         juce::Rectangle<int> outputLabel, outputValue, autoGainLabel;
         std::vector<int> dividers;
     };

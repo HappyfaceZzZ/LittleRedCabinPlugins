@@ -69,7 +69,8 @@ int main()
     {
         const juce::StringArray expected { "algorithm", "rate", "depth", "delay", "feedback", "spread", "mix", "lowCut",
                                            "highCut", "drift", "phase", "color", "sync", "division", "output",
-                                           "bandOn", "bandLow", "bandHigh", "bandSolo", "autoGain", "bypass" };
+                                           "bandOn", "bandLow", "bandHigh", "bandSolo", "autoGain", "bypass",
+                                           "delta", "dim1", "dim2", "dim3", "dim4" };   // appended after the first release
         juce::StringArray ids;
         for (auto* prm : p.getParameters())
             if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm)) ids.add (r->getParameterID());
@@ -308,6 +309,54 @@ int main()
         setValue (p, "bandOn", 0.0f);
         setValue (p, "bandSolo", 0.0f);
         setValue (p, "autoGain", 1.0f);
+    }
+
+    // --- Delta: the output minus the input --------------------------------------------------------
+    {
+        // Two identical instances, one listening to the delta (auto gain off: it is not in the delta)
+        auto makeOne = [&] (bool delta, float mix)
+        {
+            auto q = std::make_unique<ChorusAudioProcessor> (presetDir);
+            setValue (*q, "autoGain", 0.0f);
+            setValue (*q, "mix", mix);
+            setValue (*q, "output", -3.0f);
+            setValue (*q, "delta", delta ? 1.0f : 0.0f);
+            q->prepareToPlay (48000.0, 256);
+            return q;
+        };
+        auto normal = makeOne (false, 50.0f), delta = makeOne (true, 50.0f), silent = makeOne (true, 0.0f);
+        juce::MidiBuffer midi;
+        juce::Random rnd (11);
+        float maxErr = 0.0f, maxDelta = 0.0f, maxSilent = 0.0f;
+        for (int block = 0; block < 40; ++block)
+        {
+            juce::AudioBuffer<float> in (2, 256);
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < 256; ++i) in.setSample (c, i, 0.5f * (rnd.nextFloat() - 0.5f));
+            juce::AudioBuffer<float> a (in), d (in), z (in);
+            normal->processBlock (a, midi);
+            delta->processBlock (d, midi);
+            silent->processBlock (z, midi);
+            const float out = juce::Decibels::decibelsToGain (-3.0f);
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < 256; ++i)
+                {
+                    // normal = pre * out, delta = (pre - in) * out
+                    const float expected = a.getSample (c, i) - in.getSample (c, i) * out;
+                    maxErr = std::max (maxErr, std::abs (d.getSample (c, i) - expected));
+                    maxDelta = std::max (maxDelta, std::abs (d.getSample (c, i)));
+                    maxSilent = std::max (maxSilent, std::abs (z.getSample (c, i)));
+                }
+        }
+        check ("delta plays exactly the output minus the input", maxErr < 1.0e-5f && maxDelta > 0.01f,
+               juce::String (maxErr) + " / " + juce::String (maxDelta));
+        check ("delta at 0 % mix is silence", maxSilent < 1.0e-6f, juce::String (maxSilent));
+
+        setValue (p, "delta", 1.0f);
+        pm.loadPreset (pm.indexOf ("Soft Focus"));
+        p.randomize (4242);
+        check ("presets and randomize leave delta alone", value (p, "delta") == 1.0f);
+        setValue (p, "delta", 0.0f);
     }
 
     // --- Editors: expanded and compact share one parameter state ---------------------------------

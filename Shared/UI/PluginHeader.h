@@ -1,12 +1,13 @@
 #pragma once
 
 // Header bar of a standalone Little Red Cabin effect plugin:
-//   [leaf] LITTLE RED CABIN | < PRESET NAME * > | undo redo | A B | PROFILE v RANDOMIZE | gear
+//   [cabin] LITTLE RED CABIN | < PRESET NAME * > | undo redo | A B | [dice | PROFILE v] | gear
 // Inside FLORA the shared wrapper provides these global controls instead, so the
 // effect editor itself never contains them.
 // The header knows nothing about a specific effect: everything goes through Model.
 
 #include "Controls.h"
+#include "RandomizeControl.h"
 
 namespace lrc::ui
 {
@@ -23,9 +24,11 @@ namespace lrc::ui
             std::function<bool()> canUndo, canRedo;
             std::function<int()> abSlot;
             std::function<void (int)> selectAB;
-            std::function<juce::StringArray()> profileNames;
+            std::function<juce::StringArray()> profileNames, profileDescriptions;
             std::function<int()> profileIndex;
             std::function<void (int)> setProfile;
+            std::function<float()> randomIntensity;
+            std::function<void (float)> setRandomIntensity;
             std::function<void()> randomize;
             std::function<void (juce::Component& anchor)> showSettings;
         };
@@ -50,7 +53,8 @@ namespace lrc::ui
                    undoButton { "Undo", icons::Icon::undo },
                    redoButton { "Redo", icons::Icon::redo },
                    settingsButton { "Settings", icons::Icon::gear };
-        KeyButton aButton { "A" }, bButton { "B" }, profileButton { "Lush" }, randomButton { "Randomize" };
+        KeyButton aButton { "A" }, bButton { "B" };
+        std::unique_ptr<RandomizeControl> randomizer;
         juce::Rectangle<int> presetArea;
         std::vector<int> dividers;
         juce::String shownName;

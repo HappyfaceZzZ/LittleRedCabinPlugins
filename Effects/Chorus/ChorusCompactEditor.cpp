@@ -48,7 +48,15 @@ namespace lrc::chorus
     void ChorusCompactEditor::timerCallback()
     {
         const auto& d = ctx.def (ids::algorithm);
-        const auto name = juce::String (d.format (ctx.value (ids::algorithm))).toUpperCase();
+        auto name = juce::String (d.format (ctx.value (ids::algorithm))).toUpperCase();
+        if ((int) ctx.value (ids::algorithm) == (int) Algorithm::dimension)
+        {
+            // The unit's buttons in, e.g. "DIM 1+3"
+            juce::StringArray in;
+            for (int k = 0; k < 4; ++k)
+                if (ctx.value (ids::dimButtons[k]) >= 0.5f) in.add (juce::String (k + 1));
+            if (! in.isEmpty()) name = "DIM " + in.joinIntoString ("+");
+        }
         if (name != shownAlgorithm) { shownAlgorithm = name; repaint (algoArea); }
         const bool locked = ctx.locks != nullptr && ctx.locks->isModuleLocked();
         lock.setIcon (locked ? icons::Icon::lockClosed : icons::Icon::lockOpen);

@@ -21,37 +21,46 @@ namespace lrc::chorus
             1.0f,      // drift
             9500.0f,   // gentle built-in roll-off, like a bucket-brigade chorus
             0.0f,      // no vibrato
+            false, 0.0f,
+            0.0f, 0.0f, 3, 0.0f,   // no BBD band limit
             false, 0.0f };
 
+        // After the Boss CE-1 (1976): one MN3002 bucket-brigade line, the chorus circuit of
+        // the JC-120. Measured on a modelled unit (white noise, tools/measure.py): the voice
+        // sweeps 1.8 - 4.3 ms with a triangle LFO, the line is band-limited like a third-order
+        // low-pass at about 5 kHz (-6 dB at 6 kHz, -22 dB at 12 kHz) with a gentle low cut
+        // near 100 Hz, and in stereo the left output is the direct sound, the right one only
+        // the delayed voice. The unit's Intensity control sets the LFO rate (0.4 - 2.9 Hz).
+        // The Delay control's 14 ms default lands the voice at 3 ms.
         const AlgorithmConfig ensembleConfig {
-            "Ensemble", 6,
-            { { 0.74f, 1.00f, 0.00f, -1.0f },
-              { 1.24f, 0.89f, 0.50f,  1.0f },
-              { 0.92f, 1.12f, 0.17f, -0.6f },
-              { 1.08f, 0.94f, 0.67f,  0.6f },
-              { 0.83f, 1.07f, 0.33f, -0.2f },
-              { 1.15f, 1.19f, 0.83f,  0.2f } },
-            LfoShape::sine,
-            3.5f,
-            0.022f,
-            0.6f,
-            1.5f,
-            13000.0f,
-            0.12f,     // faint fast vibrato per voice (ensemble shimmer)
-            false, 0.0f };
+            "Ensemble", 1,
+            { { 0.214f, 1.0f, 0.0f, 0.0f } },
+            LfoShape::roundedTriangle,
+            2.0f,      // +-1.25 ms (the unit) at about 72 % depth
+            0.03f,
+            0.3f,      // the CE-1 has no feedback control; a little is allowed
+            0.5f,      // slight analog LFO drift
+            20000.0f,  // no extra roll-off: the BBD filter below is the tone
+            0.0f,      // no vibrato
+            false, 0.0f,
+            5800.0f, 4000.0f, 3, 100.0f,   // the BBD's filters, fitted to the measurement
+            true, 0.0f };         // direct sound left, chorus voice right
 
         const AlgorithmConfig dimensionConfig {
             "Dimension", 2,
             { { 1.0f, 1.0f, 0.0f, -1.0f },
               { 1.0f, 1.0f, 0.5f,  1.0f } },
             LfoShape::roundedTriangle,
-            1.2f,
-            0.012f,
+            2.5f,      // measured: up to +-2.3 ms (button 2), +-1.45 ms (3 and 4), +-1.6 ms (1)
+            0.015f,
             0.25f,     // little feedback
             0.0f,      // no drift: stability is the point
-            11000.0f,
+            20000.0f,  // no extra roll-off: the BBD filter below is the tone
             0.0f,
-            true, 150.0f };
+            true, 150.0f,
+            9000.0f, 0.0f, 6, 0.0f,   // measured: flat to 8 kHz, then a steep anti-alias filter
+            false,
+            0.6f };             // cross-feed k at full Spread (see the Dimension matrix below)
 
         constexpr int controlInterval = 16;     // samples between control-rate updates
         constexpr float minDelayMs = 0.35f;     // closest a voice may get to "now"
@@ -66,8 +75,32 @@ namespace lrc::chorus
         float slopeFactor (LfoShape s) noexcept
         {
             // Max |d/dphase| of the shape: pitch deviation = excursion * rate * slope
-            return s == LfoShape::sine ? twoPi : 6.0f;
+            return s == LfoShape::sine ? twoPi : 4.0f / 0.925f;
         }
+    }
+
+    const DimensionButtonSetting* dimensionButtonSetting (int mask) noexcept
+    {
+        // rate, centre, excursion (the measured sweep; the centre 0.1 ms short for the
+        // BBD filter's own delay), cross-feed, wet trim
+        static const DimensionButtonSetting table[8] = {
+            { 0.27f, 7.57f, 1.59f, 0.40f, 0.620f },   // 1     (and 1+2)
+            { 0.27f, 4.98f, 2.30f, 0.60f, 0.550f },   // 2
+            { 0.56f, 5.01f, 1.45f, 0.40f, 0.680f },   // 3
+            { 0.56f, 5.02f, 1.46f, 0.85f, 0.850f },   // 4     (and 3+4)
+            { 0.36f, 7.58f, 1.60f, 0.45f, 0.620f },   // 1+3   (and 1+2+3)
+            { 0.36f, 4.94f, 2.31f, 0.45f, 0.640f },   // 2+3
+            { 0.36f, 7.59f, 1.60f, 0.95f, 0.820f },   // 1+4   (and every other combination with 1 and 4)
+            { 0.36f, 4.97f, 2.33f, 0.95f, 0.820f },   // 2+4   (and 2+3+4)
+        };
+        mask &= 15;
+        if (mask == 0) return nullptr;
+        const bool b1 = mask & 1, b2 = mask & 2, b4 = mask & 8;
+        const bool slow = b1 || b2, fast = (mask & 12) != 0;
+        if (! fast) return &table[b1 ? 0 : 1];
+        if (! slow) return &table[b4 ? 3 : 2];
+        if (b4)     return &table[b1 ? 6 : 7];
+        return &table[b1 ? 4 : 5];
     }
 
     const AlgorithmConfig& getAlgorithmConfig (Algorithm a) noexcept
@@ -90,6 +123,9 @@ namespace lrc::chorus
     {
         float rateHz, depth01, delayMs, feedback, spread01, lowCutHz, highCutHz,
               drift01, phaseCycles, color01;
+        // Dimension buttons: a fixed excursion (< 0 = from Depth), cross-feed (< -1 = from
+        // Spread) and wet trim
+        float excursionMs = -1.0f, crossfeed = -2.0f, wetTrim = 1.0f;
     };
 
     // ---------------------------------------------------------------------------------
@@ -105,15 +141,18 @@ namespace lrc::chorus
         Lfo lfo[maxVoices], vibrato;
         Drift rateDrift[maxVoices], delayDrift[maxVoices];
         OnePole builtIn[2], fbLow[2], fbHigh[2];
-        StateVariableFilter highCut[2], lowCut[2], sideHigh;
+        StateVariableFilter highCut[2], lowCut[2], sideHigh, sideHigh2, bbd[2][3];
+        OnePole bbdPole[2], bbdLowCut[2];
         float fbState[2] {};
 
-        Smoother rate, depth, delay, feedback, spread, chanOffset, color, lowCutHz, highCutHz, drift, excursion;
+        Smoother rate, depth, delay, feedback, spread, chanOffset, color, lowCutHz, highCutHz, drift, excursion,
+                 crossK, trim;
+        float excOverride = -1.0f;
 
         // control-rate values
         float rateMult[maxVoices] {}, delayMult[maxVoices] {}, gain[2][maxVoices] {}, norm[2] { 1, 1 };
         float excMax = 1.0f, colorDrive = 1.0f, colorBias = 0.0f, colorOffset = 0.0f, colorAmount = 0.0f;
-        float width = 1.0f;
+        float width = 1.0f, midGain = 1.0f;
 
         void prepare (double sampleRate, std::uint64_t seed)
         {
@@ -131,7 +170,20 @@ namespace lrc::chorus
             feedback.prepare (sr, 40.0f); spread.prepare (sr, 60.0f); chanOffset.prepare (sr, 80.0f);
             color.prepare (sr, 60.0f);  lowCutHz.prepare (sr, 40.0f); highCutHz.prepare (sr, 40.0f);
             drift.prepare (sr, 100.0f); excursion.prepare (sr, 25.0f);
+            crossK.prepare (sr, 60.0f); trim.prepare (sr, 60.0f);
+            // Side high-pass: two 2nd-order stages (24 dB/oct), so the bass stays centred even at
+            // the full width
             sideHigh.setCutoff (sr, cfg.sideHighpassHz > 0 ? cfg.sideHighpassHz : 20.0f, 0.7071f);
+            sideHigh2.setCutoff (sr, cfg.sideHighpassHz > 0 ? cfg.sideHighpassHz : 20.0f, 0.7071f);
+            // Butterworth band limit: 3rd order = one pole + a Q 1 section, 6th order = three sections
+            const float bbdHz = cfg.bbdLowpassHz > 0 ? std::min (cfg.bbdLowpassHz, (float) (sr * 0.45)) : 20000.0f;
+            const float q3[3] = { 1.0f, 0.7071f, 0.7071f }, q6[3] = { 0.5176f, 0.7071f, 1.9319f };
+            for (int c = 0; c < 2; ++c)
+            {
+                for (int k = 0; k < 3; ++k) bbd[c][k].setCutoff (sr, bbdHz, cfg.bbdOrder == 6 ? q6[k] : q3[k]);
+                bbdPole[c].setCutoff (sr, cfg.bbdPoleHz > 0 ? std::min (cfg.bbdPoleHz, (float) (sr * 0.45)) : bbdHz);
+                bbdLowCut[c].setCutoff (sr, cfg.bbdHighpassHz > 0 ? cfg.bbdHighpassHz : 10.0f);
+            }
             for (int c = 0; c < 2; ++c)
             {
                 builtIn[c].setCutoff (sr, cfg.builtInLowpassHz);
@@ -147,8 +199,11 @@ namespace lrc::chorus
             {
                 builtIn[c].reset(); fbLow[c].reset(); fbHigh[c].reset();
                 highCut[c].reset(); lowCut[c].reset(); fbState[c] = 0.0f;
+                for (auto& f : bbd[c]) f.reset();
+                bbdPole[c].reset(); bbdLowCut[c].reset();
             }
             sideHigh.reset();
+            sideHigh2.reset();
             for (int k = 0; k < maxVoices; ++k) lfo[k].setPhase (cfg.voices[k].phase);
             vibrato.setPhase (0.0);
         }
@@ -161,11 +216,14 @@ namespace lrc::chorus
             {
                 builtIn[c].reset(); fbLow[c].reset(); fbHigh[c].reset();
                 highCut[c].reset(); lowCut[c].reset(); fbState[c] = 0.0f;
+                for (auto& f : bbd[c]) f.reset();
+                bbdPole[c].reset(); bbdLowCut[c].reset();
             }
             sideHigh.reset();
+            sideHigh2.reset();
             setTargets (t);
             for (auto* s : { &rate, &depth, &delay, &feedback, &spread, &chanOffset, &color,
-                             &lowCutHz, &highCutHz, &drift })
+                             &lowCutHz, &highCutHz, &drift, &crossK, &trim })
                 s->reset (s->getTarget());
             control (0);
             excursion.reset (excursion.getTarget());
@@ -183,6 +241,9 @@ namespace lrc::chorus
             lowCutHz.setTarget (t.lowCutHz);
             highCutHz.setTarget (t.highCutHz);
             drift.setTarget (t.drift01 * cfg.driftScale);
+            excOverride = t.excursionMs;
+            crossK.setTarget (t.crossfeed >= -1.0f ? t.crossfeed : -1.0f + t.spread01 * (1.0f + cfg.sideWidth));
+            trim.setTarget (t.wetTrim);
         }
 
         // Control-rate update (every `controlInterval` samples).
@@ -224,12 +285,27 @@ namespace lrc::chorus
                                      / (slopeFactor (cfg.shape) * std::max (0.01f, f * maxRateMult));
             excMax = std::min (cfg.maxExcursionMs, pitchCapMs);
             float exc = depthCurve (d01) * excMax;
+            if (excOverride >= 0.0f)
+            {
+                // Dimension buttons: the unit's measured sweep
+                exc = excOverride;
+                excMax = std::max (excMax, excOverride);
+            }
             const float vib = cfg.vibratoAmountMs * depthCurve (d01);
             // Never let a voice reach the write position.
             exc = std::max (0.0f, std::min (exc, centre * minDelayMult - minDelayMs - vib));
             excursion.setTarget (exc);
 
-            width = sp * 1.4f;
+            // Dimension: L = a - k b, R = b - k a (the second voice inverted, measured), with k
+            // from -1 (Spread 0: both sides a + b, mono) to sideWidth at full Spread, or set by
+            // the buttons. Written as mid / side so the side can be high-passed (bass stays
+            // centred), and scaled by 1 / sqrt(1 + k^2) to keep the broadband level.
+            {
+                const float k = crossK.skip (n);
+                const float level = 1.0f / std::sqrt (1.0f + k * k);
+                midGain = (1.0f - k) * level;
+                width = (1.0f + k) * level;
+            }
 
             // Analog colour: gentle asymmetric saturation (0 = bit-exact linear).
             colorAmount = col;
@@ -244,6 +320,17 @@ namespace lrc::chorus
                 highCut[c].setCutoff (sr, hc, 0.7071f);
                 fbLow[c].setCutoff (sr, std::min (hc, cfg.builtInLowpassHz));
             }
+        }
+
+        // One bucket-brigade line's band limit (and low cut) on channel c
+        float bbdFilter (int c, float x) noexcept
+        {
+            if (cfg.bbdLowpassHz <= 0.0f) return x;
+            if (cfg.bbdOrder == 6)
+                x = bbd[c][2].lowpass (bbd[c][1].lowpass (bbd[c][0].lowpass (x)));
+            else
+                x = bbd[c][0].lowpass (bbdPole[c].lowpass (x));
+            return cfg.bbdHighpassHz > 0.0f ? bbdLowCut[c].highpass (x) : x;
         }
 
         float colorize (float x) const noexcept
@@ -281,14 +368,17 @@ namespace lrc::chorus
                 const float m = lfo[0].value (cfg.shape);
                 float a = lines[0].read (centre * delayMult[0] + excS * m);
                 float b = lines[1].read (centre * delayMult[1] - excS * m);
+                a = bbdFilter (0, a);
+                b = bbdFilter (1, b);
                 fbState[0] = softClip (fbHigh[0].highpass (fbLow[0].lowpass (a)));
                 fbState[1] = softClip (fbHigh[1].highpass (fbLow[1].lowpass (b)));
                 a = lowCut[0].highpass (highCut[0].lowpass (builtIn[0].lowpass (a)));
                 b = lowCut[1].highpass (highCut[1].lowpass (builtIn[1].lowpass (b)));
                 const float mid  = 0.5f * (a + b);
-                const float side = sideHigh.highpass (0.5f * (a - b));
-                outL = mid + width * side;
-                outR = mid - width * side;
+                const float side = sideHigh2.highpass (sideHigh.highpass (0.5f * (a - b)));
+                const float tr = trim.next();
+                outL = tr * (midGain * mid + width * side);
+                outR = tr * (midGain * mid - width * side);
                 return;
             }
 
@@ -321,8 +411,24 @@ namespace lrc::chorus
 
             for (int c = 0; c < 2; ++c)
             {
+                if (cfg.bbdLowpassHz > 0.0f)
+                {
+                    // One bucket-brigade line (single-voice configurations): band-limit the
+                    // line's output, which feeds both the wet path and the feedback.
+                    mean[c] = bbdFilter (c, mean[c]);
+                    wet[c] = gain[c][0] * mean[c];
+                }
                 fbState[c] = softClip (fbHigh[c].highpass (fbLow[c].lowpass (mean[c] * invN)));
                 wet[c] = lowCut[c].highpass (highCut[c].lowpass (builtIn[c].lowpass (wet[c] * norm[c])));
+            }
+            if (cfg.dryOnLeft)
+            {
+                // CE-1 / JC-120 stereo: as Spread rises the left side turns into the direct
+                // sound and the right side keeps the chorus voice.
+                const float sp = spread.getCurrent();
+                outL = wet[0] + sp * (inL - wet[0]);
+                outR = wet[1];
+                return;
             }
             outL = wet[0];
             outR = wet[1];
@@ -371,11 +477,32 @@ namespace lrc::chorus
         algorithmFade.reset (1.0f);
         frame.reset (frameParameters());
 
-        Targets t { parameters.get (pRate), parameters.get (pDepth) * 0.01f, parameters.get (pDelay),
+        const Targets t = makeTargets (parameters.get (pRate));
+        for (auto& e : engines) e->activate (t);
+    }
+
+    Targets ChorusProcessor::makeTargets (float rateHz) const noexcept
+    {
+        Targets t { rateHz, parameters.get (pDepth) * 0.01f, parameters.get (pDelay),
                     parameters.get (pFeedback) * 0.01f, parameters.get (pSpread) * 0.01f,
                     parameters.get (pLowCut), parameters.get (pHighCut), parameters.get (pDrift) * 0.01f,
                     parameters.get (pPhase) / 360.0f, parameters.get (pColor) * 0.01f };
-        for (auto& e : engines) e->activate (t);
+        // The Dimension buttons only reach the Dimension engine (each engine gets the same
+        // targets; the others ignore crossfeed and trim, and these values are Dimension's).
+        if ((int) parameters.get (pAlgorithm) == (int) Algorithm::dimension)
+        {
+            const int mask = dimensionButtonMask ([this] (int i) { return parameters.get (i); });
+            if (const auto* b = dimensionButtonSetting (mask))
+            {
+                t.rateHz = b->rateHz;
+                t.delayMs = b->centreMs;
+                t.feedback = 0.0f;            // the unit has no feedback
+                t.excursionMs = b->excursionMs;
+                t.crossfeed = b->crossfeed;
+                t.wetTrim = b->wetTrim;
+            }
+        }
+        return t;
     }
 
     FrameParameters ChorusProcessor::frameParameters() const noexcept
@@ -389,13 +516,14 @@ namespace lrc::chorus
         f.bandLowHz = parameters.get (pBandLow);
         f.bandHighHz = parameters.get (pBandHigh);
         f.autoGain = parameters.get (pAutoGain) >= 0.5f;
+        f.delta = parameters.get (pDelta) >= 0.5f;
         return f;
     }
 
     double ChorusProcessor::getTailSeconds() const noexcept
     {
         const auto& cfg = getAlgorithmConfig ((Algorithm) std::clamp ((int) parameters.get (pAlgorithm), 0, 2));
-        const double longest = parameters.get (pDelay) * 1.3 * 0.001 + cfg.maxExcursionMs * 0.001;
+        const double longest = std::max (10.0f, parameters.get (pDelay)) * 1.3 * 0.001 + cfg.maxExcursionMs * 0.001;
         const double fb = std::abs (parameters.get (pFeedback) * 0.01 * cfg.feedbackScale);
         if (fb < 0.01) return longest + 0.05;
         // Time for the feedback to decay by 80 dB, plus the filters' ring-out.
@@ -412,10 +540,7 @@ namespace lrc::chorus
         const int algo = std::clamp ((int) parameters.get (pAlgorithm), 0, numAlgorithms - 1);
         const float rateHz = effectiveRate (parameters.get (pRate), parameters.get (pSync) >= 0.5f,
                                             (int) parameters.get (pDivision), transport.bpm);
-        Targets t { rateHz, parameters.get (pDepth) * 0.01f, parameters.get (pDelay),
-                    parameters.get (pFeedback) * 0.01f, parameters.get (pSpread) * 0.01f,
-                    parameters.get (pLowCut), parameters.get (pHighCut), parameters.get (pDrift) * 0.01f,
-                    parameters.get (pPhase) / 360.0f, parameters.get (pColor) * 0.01f };
+        const Targets t = makeTargets (rateHz);
         frame.setTargets (frameParameters());
 
         // Start a crossfade when the algorithm changes (one at a time; a further change

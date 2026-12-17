@@ -47,6 +47,7 @@ namespace lrc::delay
         pSync, pDivision, pOffset, pLowCut, pHighCut, pDrive, pDuck, pDuckRelease, pDiffusion, pFreeze,
         pOutput, pBandOn, pBandLow, pBandHigh, pBandSolo, pAutoGain, pBypass,
         pLofi, pShift, pMsMode,   // 1.1
+        pDelta,                   // 1.2
         numParameters
     };
 
@@ -143,6 +144,7 @@ namespace lrc::delay
             ms.description = "What goes into the delay: the whole stereo signal, only the middle (centred repeats), "
                              "or only the sides (the centre, e.g. bass and lead vocal, stays dry).";
             advanced (ms);
+            params::common::addDelta (d);
             return params::ParameterRegistry (std::move (d));
         }();
         return r;

@@ -5,6 +5,7 @@
 #include "Plugins/Chorus/PluginEditor.h"
 #include "Effects/Chorus/ChorusCompactEditor.h"
 #include "Shared/UI/Logotype.h"
+#include "Shared/UI/RandomizeControl.h"
 #include <cstdio>
 
 namespace
@@ -127,13 +128,16 @@ int main (int argc, char** argv)
     for (int a = 0; a < 3; ++a)
     {
         setParam (p, "algorithm", (float) a);
+        // Dimension: buttons 1 and 3 in
+        setParam (p, "dim1", a == 2 ? 1.0f : 0.0f);
+        setParam (p, "dim3", a == 2 ? 1.0f : 0.0f);
         playAudio (p, 1.5);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
         ed->setSize (1000, 600);
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
         pe->getChorusEditor().refreshStates();
-        save (*ed, outDir.getChildFile (juce::String ("krusning_") + names[a] + ".png"));
+        save (*ed, outDir.getChildFile (juce::String ("krusning-v2-") + names[a] + ".png"));
     }
 
     // Advanced section open
@@ -145,7 +149,7 @@ int main (int argc, char** argv)
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         playAudio (p, 0.5);
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("krusning_advanced.png"));
+        save (*ed, outDir.getChildFile ("krusning-v2-advanced.png"));
     }
     p.setAdvancedOpen (false);
 
@@ -160,10 +164,21 @@ int main (int argc, char** argv)
         ed->setSize (1000, 600);
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("krusning_band.png"));
+        save (*ed, outDir.getChildFile ("krusning-v2-band.png"));
     }
     setParam (p, "bandOn", 0.0f);
     setParam (p, "algorithm", 0.0f);
+
+    // The Randomize menu (its rows, as the popup shows them)
+    {
+        lrc::ui::RandomizeControl::Model rm;
+        rm.profileNames = [&] { juce::StringArray n; for (auto& pr : p.getInfo().profiles) n.add (pr.name); return n; };
+        rm.profileDescriptions = [&] { juce::StringArray d; for (auto& pr : p.getInfo().profiles) d.add (pr.description); return d; };
+        rm.profileIndex = [] { return 0; };
+        rm.intensity = [] { return 0.75f; };
+        auto menu = lrc::ui::RandomizeControl::createMenuPreview (rm);
+        save (*menu, outDir.getChildFile ("krusning-v2-randomize-menu.png"));
+    }
 
     // Compact module on a canvas-coloured background with whitespace around it
     {
@@ -178,7 +193,7 @@ int main (int argc, char** argv)
             canvas.addAndMakeVisible (bg);
             bg.setBounds (canvas.getLocalBounds());
             bg.toBack();
-            save (canvas, outDir.getChildFile ("krusning_compact.png"));
+            save (canvas, outDir.getChildFile ("krusning-v2-compact.png"));
         }
     }
     return 0;

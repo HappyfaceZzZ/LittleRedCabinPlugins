@@ -31,6 +31,14 @@ EffectPluginEditor::EffectPluginEditor (EffectAudioProcessor& p, juce::Colour ac
         for (auto& pr : processor.getInfo().profiles) names.add (pr.name);
         return names;
     };
+    hm.profileDescriptions = [this]
+    {
+        juce::StringArray d;
+        for (auto& pr : processor.getInfo().profiles) d.add (pr.description);
+        return d;
+    };
+    hm.randomIntensity    = [this] { return processor.getRandomIntensity(); };
+    hm.setRandomIntensity = [this] (float v) { processor.setRandomIntensity (v); };
     hm.profileIndex    = [this] { return processor.getRandomProfile(); };
     hm.setProfile      = [this] (int i) { processor.setRandomProfile (i); };
     hm.randomize       = [this] { processor.randomize(); };
@@ -159,10 +167,6 @@ void EffectPluginEditor::showSettingsMenu (juce::Component& anchor)
     menu.addSectionHeader ("Compare");
     menu.addItem (4, processor.getAB().getActive() == 0 ? "Copy A to B" : "Copy B to A");
     menu.addSectionHeader ("Randomize");
-    juce::PopupMenu intensity;
-    for (int pct : { 25, 50, 75, 100 })
-        intensity.addItem (100 + pct, juce::String (pct) + "%", true, std::abs (processor.getRandomIntensity() * 100.0f - (float) pct) < 1.0f);
-    menu.addSubMenu ("Intensity", intensity);
     menu.addItem (5, "Last seed: " + juce::String ((juce::int64) processor.getLastSeed()), false);
     menu.addSeparator();
     menu.addItem (6, "Reset window size");
@@ -182,7 +186,6 @@ void EffectPluginEditor::showSettingsMenu (juce::Component& anchor)
                             }
                             if (r == 4) proc.getAB().copyActiveToOther();
                             if (r == 6) sp->setSize (logicalWidth, logicalHeight);
-                            if (r > 100) proc.setRandomIntensity ((float) (r - 100) / 100.0f);
                             sp->header->refresh();
                         });
 }

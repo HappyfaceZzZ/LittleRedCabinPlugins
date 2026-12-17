@@ -3,7 +3,7 @@
 // EffectFrame: the processing every Little Red Cabin effect wraps around its own sound.
 //
 //   input -> sanitise -> focus band split -> [ wet input limit -> effect ] -> equal-power mix
-//         -> + parts outside the band -> auto gain x output -> click-free bypass -> output
+//         -> + parts outside the band -> auto gain x output -> delta -> click-free bypass -> output
 //
 // The effect only turns a (band-limited, bounded) stereo input into a wet signal; mix,
 // band, level matching, output and bypass behave identically in every effect and in
@@ -35,6 +35,7 @@ namespace lrc::dsp
     {
         std::atomic<float> mix { 0 };
         std::atomic<bool>  bypassed { false };
+        std::atomic<bool>  delta { false };
         std::atomic<float> autoGainDb { 0 };      // current auto gain correction
         std::atomic<bool>  bandOn { false };
         std::atomic<float> bandLowHz { 200 }, bandHighHz { 5000 };   // effective (ordered) edges
@@ -52,6 +53,7 @@ namespace lrc::dsp
         bool  bandOn = false, bandSolo = false;
         float bandLowHz = 200.0f, bandHighHz = 5000.0f;
         bool  autoGain = true;
+        bool  delta = false;      // output only what the effect changes (output - input)
     };
 
     class EffectFrame
@@ -79,6 +81,7 @@ namespace lrc::dsp
             autoGain.prepare (sampleRate);
             bandFade.prepare (sampleRate, 30.0f);
             soloFade.prepare (sampleRate, 20.0f);
+            deltaFade.prepare (sampleRate, 20.0f);
             bandLowLog.prepare (sampleRate, 60.0f);
             bandHighLog.prepare (sampleRate, 60.0f);
         }
@@ -91,6 +94,8 @@ namespace lrc::dsp
             outputSmoother.reset (dbToGain (p.outputDb));
             bandFade.reset (p.bandOn ? 1.0f : 0.0f);
             soloFade.reset (p.bandOn && p.bandSolo ? 1.0f : 0.0f);
+            deltaFade.reset (p.delta ? 1.0f : 0.0f);
+            deltaTarget = p.delta;
             bandLowLog.reset (std::log (p.bandLowHz));
             bandHighLog.reset (std::log (p.bandHighHz));
             focusBand.setFrequencies (p.bandLowHz, p.bandHighHz);
@@ -107,6 +112,8 @@ namespace lrc::dsp
             const bool solo = p.bandOn && p.bandSolo;
             bandFade.setTarget (p.bandOn ? 1.0f : 0.0f);
             soloFade.setTarget (solo ? 1.0f : 0.0f);
+            deltaFade.setTarget (p.delta ? 1.0f : 0.0f);
+            deltaTarget = p.delta;
             bandLowLog.setTarget (std::log (p.bandLowHz));
             bandHighLog.setTarget (std::log (p.bandHighHz));
             autoGain.setEnabled (p.autoGain);
@@ -187,6 +194,14 @@ namespace lrc::dsp
             const float level = autoGain.next() * out;
             float oL = preL * level;
             float oR = preR * level;
+            // Delta: what the effect changes, (output - input) at the output gain. Auto gain
+            // is left out on purpose: its level match would otherwise leak the dry signal in.
+            const float dk = deltaFade.next();
+            if (dk > 0.0f)
+            {
+                oL += dk * ((preL - s.xL) * out - oL);
+                oR += dk * ((preR - s.xR) * out - oR);
+            }
             if (b > 0.0f)
             {
                 oL = oL * (1.0f - b) + s.xL * b;
@@ -209,6 +224,7 @@ namespace lrc::dsp
             v.bandHighHz.store (focusBand.getHighHz(), relaxed);
             v.mix.store (mixSmoother.getCurrent(), relaxed);
             v.bypassed.store (bypassedTarget, relaxed);
+            v.delta.store (deltaTarget, relaxed);
             for (int c = 0; c < 2; ++c)
             {
                 auto bumpMax = [] (std::atomic<float>& a, float x)
@@ -229,8 +245,9 @@ namespace lrc::dsp
         FocusBand focusBand;
         AutoGain autoGain;
         Ramp bandFade, soloFade;               // 1 = band processing / solo fully on
+        Ramp deltaFade;                        // 1 = delta fully on
         Smoother bandLowLog, bandHighLog;      // edges in log(Hz), smoothed per control block
-        bool bandInUse = false, identity = true, audible = false, bypassedTarget = false;
+        bool bandInUse = false, identity = true, audible = false, bypassedTarget = false, deltaTarget = false;
         float peakIn[2] {}, peakOut[2] {};
     };
 }

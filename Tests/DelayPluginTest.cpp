@@ -71,7 +71,8 @@ int main()
         const juce::StringArray expected { "algorithm", "time", "feedback", "tone", "mod", "width", "mix", "sync", "division",
                                            "offset", "lowCut", "highCut", "drive", "duck", "duckRelease", "diffusion", "freeze",
                                            "output", "bandOn", "bandLow", "bandHigh", "bandSolo", "autoGain", "bypass",
-                                           "lofi", "shift", "msMode" };   // 1.1 appended
+                                           "lofi", "shift", "msMode",     // 1.1 appended
+                                           "delta" };                     // 1.2 appended
         juce::StringArray ids;
         for (auto* prm : p.getParameters())
             if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm)) ids.add (r->getParameterID());

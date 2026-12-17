@@ -30,6 +30,12 @@ namespace lrc::chorus
         inline constexpr const char* division  = "division";
         inline constexpr const char* output    = "output";
         inline constexpr const char* bypass    = "bypass";
+        // The Dimension unit's four buttons (any combination may be in)
+        inline constexpr const char* dim1      = "dim1";
+        inline constexpr const char* dim2      = "dim2";
+        inline constexpr const char* dim3      = "dim3";
+        inline constexpr const char* dim4      = "dim4";
+        inline constexpr const char* dimButtons[4] = { dim1, dim2, dim3, dim4 };
         // Shared by all effects (Shared/Parameters/CommonParameters.h)
         using namespace params::common::ids;
     }
@@ -40,6 +46,8 @@ namespace lrc::chorus
         pAlgorithm, pRate, pDepth, pDelay, pFeedback, pSpread, pMix,
         pLowCut, pHighCut, pDrift, pPhase, pColor, pSync, pDivision, pOutput,
         pBandOn, pBandLow, pBandHigh, pBandSolo, pAutoGain, pBypass,
+        pDelta,   // appended later: existing ids and their order stay
+        pDim1, pDim2, pDim3, pDim4,
         numParameters
     };
 
@@ -66,7 +74,8 @@ namespace lrc::chorus
 
             ParameterDefinition a; a.id = ids::algorithm; a.name = "Algorithm"; a.unit = Unit::choice;
             a.minValue = 0; a.maxValue = 2; a.defaultValue = 0; a.choices = { "Classic", "Ensemble", "Dimension" };
-            a.description = "Classic: warm 3-voice chorus. Ensemble: lush 6-voice chorus. Dimension: subtle, mono-safe widening.";
+            a.description = "Classic: warm 3-voice chorus. Ensemble: the 1976 chorus ensemble (one bucket-brigade voice, direct sound left, "
+                            "chorus right). Dimension: the 1979 dimension unit's subtle, mono-safe widening.";
             add (a);
 
             add ({ ids::rate, "Rate", Unit::hertz, 0.05f, 8.0f, 0.78f, Scale::logarithmic, 0, {},
@@ -93,7 +102,7 @@ namespace lrc::chorus
                   "Slow random variation of each voice's rate and delay (Classic and Ensemble)." };
             p.advanced = true; add (p);
             p = { ids::phase, "Phase", Unit::degrees, 0.0f, 180.0f, 90.0f, Scale::linear, 1.0f, {},
-                  "Largest left/right modulation phase offset, reached at full Spread (Classic and Ensemble)." };
+                  "Largest left/right modulation phase offset, reached at full Spread (Classic)." };
             p.advanced = true; add (p);
             p = { ids::color, "Color", Unit::percent, 0.0f, 100.0f, 20.0f, Scale::linear, 0, {},
                   "Analog-style colour: gentle saturation in the delay path. 0% is clean." };
@@ -120,15 +129,44 @@ namespace lrc::chorus
             ParameterDefinition b; b.id = ids::bypass; b.name = "Bypass"; b.unit = Unit::toggle;
             b.minValue = 0; b.maxValue = 1; b.defaultValue = 0; b.description = "Click-free bypass.";
             add (b);
+            params::common::addDelta (d);
+
+            for (int k = 0; k < 4; ++k)
+            {
+                ParameterDefinition db; db.id = ids::dimButtons[k]; db.name = "Dimension " + std::to_string (k + 1);
+                db.unit = Unit::toggle; db.minValue = 0; db.maxValue = 1; db.defaultValue = 0; db.versionHint = 2;
+                db.description = "Button " + std::to_string (k + 1) + " of the 1979 dimension unit (Dimension mode). Buttons combine "
+                                 "like on the unit; with any button in, Rate, Depth, Delay, Feedback and Spread follow the "
+                                 "unit's measured settings and Mix 50% is its balance.";
+                add (db);
+            }
             return params::ParameterRegistry (std::move (d));
         }();
         return r;
     }
 
-    // Which controls matter for an algorithm (the UI disables the others).
-    inline bool isRelevant (int paramIndex, Algorithm a) noexcept
+    // Bit k set = Dimension button k + 1 in (0 = none: the knobs set the sound).
+    template <typename Get>
+    int dimensionButtonMask (Get&& valueOf)
     {
+        int m = 0;
+        for (int k = 0; k < 4; ++k)
+            if (valueOf (pDim1 + k) >= 0.5f) m |= 1 << k;
+        return m;
+    }
+
+    // Which controls matter for an algorithm (the UI disables the others).
+    inline bool isRelevant (int paramIndex, Algorithm a, int dimensionButtons = 0) noexcept
+    {
+        if (paramIndex >= pDim1 && paramIndex <= pDim4) return a == Algorithm::dimension;
+        if (a == Algorithm::dimension && dimensionButtons != 0)
+            switch (paramIndex)
+            {
+                case pRate: case pDepth: case pDelay: case pFeedback: case pSpread: case pSync: case pDivision: return false;
+                default: break;
+            }
         if (a == Algorithm::dimension && (paramIndex == pDrift || paramIndex == pPhase)) return false;
+        if (a == Algorithm::ensemble && paramIndex == pPhase) return false;   // one voice: no phase offset to set
         return true;
     }
 }

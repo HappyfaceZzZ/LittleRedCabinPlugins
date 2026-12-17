@@ -653,6 +653,7 @@ namespace lrc::delay
         f.bandLowHz = parameters.get (pBandLow);
         f.bandHighHz = parameters.get (pBandHigh);
         f.autoGain = parameters.get (pAutoGain) >= 0.5f;
+        f.delta = parameters.get (pDelta) >= 0.5f;
         return f;
     }
 

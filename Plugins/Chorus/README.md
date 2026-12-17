@@ -14,11 +14,11 @@ En varm stereo-chorus med tre algoritmer som skiljer sig i själva ljudbehandlin
 **Ensemble** och **Dimension**. Den är den första effekten på Little Red Cabins gemensamma grund och
 har fokusband och autogain inbyggt.
 
-![Krusning](../../docs/screenshots/krusning_classic.png)
+![Krusning](../../docs/screenshots/krusning-v2-classic.png)
 
 | Fokusband och autogain | Avancerat läge | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/krusning_band.png) | ![Avancerat](../../docs/screenshots/krusning_advanced.png) | ![Kompakt](../../docs/screenshots/krusning_compact.png) |
+| ![Band](../../docs/screenshots/krusning-v2-band.png) | ![Avancerat](../../docs/screenshots/krusning-v2-advanced.png) | ![Kompakt](../../docs/screenshots/krusning-v2-compact.png) |
 
 ## Bygga
 
@@ -57,6 +57,7 @@ terminal som körs som administratör.
 | Program | Vad det testar |
 |---|---|
 | `build\ChorusDspTest.exe [--quick]` | DSP utan JUCE: tystnad, bitexakt Mix 0 %, nivåer, tonhöjd, mono/stereo, feedback, klick vid automation/bypass/algoritmbyte, samplingsfrekvenser 44.1–192 kHz, blockstorlekar, tillstånd, ogiltig indata, långkörning, slumpning, förinställningsdata, CPU |
+| `build\LrcMeasure_artefacts\Release\LrcMeasure.exe <plugin.vst3> --list` / `<ut.wav> [--tones \| --noise=dBFS] [namn:värde ...]` | Kör 25 s vitt brus (eller med `--tones` sinustoner i nivåsteg) genom valfri VST3 och sparar in- och utsignal; `python tools\measure.py ut.wav` visar torr/våt nivå, fördröjningskurva, LFO-hastighet och form, filterkurva, motfas och L/R-korrelation; `python tools\measure_sat.py [--summary] ut.wav` visar förstärkning, övertoner, jämna/udda, vikningsdistorsion och hur snabbt nivån följer med |
 | `build\ChorusPluginTest.exe` | Parametrar, bussar, förinställningar, A/B, slump + ångra, lås, tillstånd, expanderad och kompakt vy som delar tillstånd |
 | `build\LrcHostTest_artefacts\Release\LrcHostTest.exe <Krusning.vst3>` | Laddar VST3-filen som en DAW: tillstånd, parameterfuzz, 5 frekvenser × 6 blockstorlekar, bitexakt Mix 0 %, editor, 50 prepare/release, 8 instanser |
 | `build\ChorusScreenshots.exe docs\screenshots` | Renderar gränssnittet till PNG i 2x |
@@ -86,6 +87,7 @@ sparade projekt och förinställningar.
 | `division` | Division | 1/32 … 8 bars | 1 bar |
 | `output` | Output | −12–+12 dB (steg 0.1) | 0 dB |
 | `bypass` | Bypass | Off / On | Off |
+| `delta` | Delta | Off / On | Off |
 
 ## Algoritmer
 
@@ -93,11 +95,33 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
 
 - **Classic**: tre röster med sinus-LFO och upp till 5 ms sving. Mjuk 9.5 kHz-dämpning i wet-vägen
   och full feedback. Den klassiska BBD-liknande chorusen.
-- **Ensemble**: sex röster med olika hastighet och lite vibrato ovanpå, mindre sving per röst och
-  nedskalad feedback. Låter brett och stråkaktigt.
-- **Dimension**: två röster i motfas med rundad triangel-LFO och M/S-matris, där sidosignalen
-  högpassas vid 150 Hz så att basen förblir mono. Ger subtil bredd med nästan ingen
-  tonhöjdsmodulation i monosumman.
+- **Ensemble**: byggd efter Boss CE-1 Chorus Ensemble från 1976. En enda BBD-röst som sveper
+  1,8–4,3 ms (vid Delay 14 ms) med triangel-LFO, och en BBD:s mörka filter (−6 dB vid 6 kHz,
+  −22 dB vid 12 kHz, mjuk lågbas under 100 Hz). Spread ger CE-1:ans och JC-120:ns stereobild:
+  vänster kanal blir det direkta ljudet och höger chorusrösten, så de möts i rummet. I mono
+  adderas de utan att släcka ut varandra. På originalet styr Intensity-ratten LFO-hastigheten
+  (0,4–2,9 Hz), här Rate. "Ensemble 76" (Rate 1,85 Hz, Mix 100 %) motsvarar Intensity 5.
+- **Dimension**: byggd efter Roland SDD-320 Dimension D från 1979. Två BBD-röster i exakt motfas
+  med triangel-LFO och ett brant filter (rakt till 8 kHz). Varje sida får sin röst plus den andra
+  rösten inverterad och svagare (V = a − k·b, H = b − k·a), och sidosignalen högpassas
+  (24 dB/okt vid 150 Hz) så att basen förblir mono. Ger bredd med nästan ingen
+  tonhöjdsmodulation i monosumman. När Dimension är valt visas apparatens fyra knappar, 1 2 3 4,
+  på Dimension-knappen. De fungerar som på originalet: flera kan vara intryckta samtidigt, och en
+  knapp hoppar inte ur när du trycker på en annan. Med någon knapp intryckt följer Rate, Depth,
+  Delay, Feedback och Spread apparatens uppmätta inställningar (de rattarna blir grå), och Mix 50 %
+  ger apparatens balans mellan torrt och vått. Alla 15 kombinationer är uppmätta. De ger 8 olika
+  ljud, precis som på UAD:s modell: 1+2 låter som 1, 3+4 som 4, och 1 eller 2 tillsammans med 3
+  eller 4 svänger i 0,36 Hz. Utan någon knapp intryckt styr rattarna. Förinställningarna
+  "Dimension 1" till "Dimension 4" trycker in var sin knapp.
+
+Ensemble och Dimension är inställda efter mätningar, inte kretssimulerade. Samma vita brus kördes
+genom UAD:s modeller Brigade Chorus (CE-1) och Studio D Chorus (Dimension D) och genom Krusning
+(`LrcMeasure` och `tools/measure.py`, se testverktygen ovan). Fördröjningskurvor, LFO-form och hastighet,
+filterkurvor, motfas och korsröst stämmer inom några tiondels millisekunder och dB. Kvar som
+skillnad: CE-1:ans våta sida är ungefär 6 dB starkare än den torra, medan Krusning håller dem
+lika starka. För Dimension-knapparna stämmer fördröjning, hastighet, L/R-korrelation och
+monoförlust med UAD:s modell. Kombinationerna med knapp 4 är ungefär 3 dB våtare än modellen,
+eftersom de annars inte blir lika breda.
 
 Byte av algoritm görs med en 40 ms equal-power-övertoning, och bypass med en 20 ms ramp. Alla tre
 motorerna får hela tiden indata, så ett byte ger aldrig ett tomt fördröjningsminne.
@@ -120,11 +144,17 @@ SOLO låter dig höra bara det behandlade bandet. Med bandet av är Mix 0 % bite
 mjukt, högst ±12 dB, så att effekten aldrig bara låter "bättre" för att den är starkare. Den är
 på som standard och fryser i tystnad och under bandsolo. När effekten inte ändrar signalen alls
 går den tillbaka till exakt 1,0. Output-ratten verkar efter autogain, så om du vill ha mer volym
-ökar du den där. Bandsolo och autogain sparas inte i förinställningar.
+ökar du den där.
+
+**Delta:** DELTA i sidfoten spelar bara det effekten ändrar, alltså utsignalen minus insignalen,
+vid Output-nivån. Autogain räknas inte med, så nivåmatchningen läcker inte in torrsignal. Vid
+Mix 0 % blir det tyst.
+
+Bandsolo, Delta och autogain sparas inte i förinställningar. Bandsolo och Delta slumpas aldrig.
 
 ## Förinställningar
 
-Fabriksförinställningarna (16 st.) är inbyggda. Användarförinställningar sparas som
+Fabriksförinställningarna (21 st.) är inbyggda. Användarförinställningar sparas som
 `.lrcpreset` (versionerad XML) i
 `%APPDATA%\Little Red Cabin\Krusning\Presets`. Okända parametrar i en fil ignoreras och saknade
 parametrar får standardvärden, så filerna klarar framtida versioner åt båda hållen.

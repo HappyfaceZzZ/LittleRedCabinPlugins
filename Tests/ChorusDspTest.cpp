@@ -255,10 +255,12 @@ static void testMixFullAndImpulse()
 {
     for (int a = 0; a < 3; ++a)
     {
+        // Spread 0: Ensemble (CE-1 style) moves the direct sound to the left as Spread
+        // rises, which is checked separately below.
         auto p = make (48000, 512, [a] (ChorusProcessor& c) {
             setAlgo (c, a); c.getParameters().set (pMix, 100.0f); c.getParameters().set (pFeedback, 0.0f);
             c.getParameters().set (pDelay, 14.0f); c.getParameters().set (pDrift, 0.0f);
-            c.getParameters().set (pLowCut, 20.0f);
+            c.getParameters().set (pLowCut, 20.0f); c.getParameters().set (pSpread, 0.0f);
         });
         Stereo s (48000);
         s.l[0] = s.r[0] = 1.0f;
@@ -274,6 +276,25 @@ static void testMixFullAndImpulse()
         check (std::string ("impulse: no dry at 100% wet, response after delay (") + algoName (a) + ")",
                early < 1e-6f && energy > 0.05 && late < 1e-3 && allFinite (s),
                fmt ("early %.2g energy %.3f late %.2g", early, energy, late));
+    }
+
+    // Ensemble at full Spread: the CE-1 / JC-120 picture. Left is the direct sound, right
+    // only the delayed bucket-brigade voice.
+    {
+        auto p = make (48000, 512, [] (ChorusProcessor& c) {
+            setAlgo (c, 1); c.getParameters().set (pMix, 100.0f); c.getParameters().set (pFeedback, 0.0f);
+            c.getParameters().set (pDelay, 14.0f); c.getParameters().set (pDrift, 0.0f); c.getParameters().set (pAutoGain, 0.0f);
+            c.getParameters().set (pLowCut, 20.0f); c.getParameters().set (pSpread, 100.0f);
+        });
+        Stereo s (48000);
+        s.l[100] = s.r[100] = 1.0f;
+        run (*p, s, 512);
+        float rightEarly = 0; for (size_t i = 0; i < 100 + 48; ++i) rightEarly = std::max (rightEarly, std::abs (s.r[i]));
+        double rightLater = 0; for (size_t i = 148; i < 2400; ++i) rightLater += (double) s.r[i] * s.r[i];
+        float leftOther = 0; for (size_t i = 0; i < s.size(); ++i) if (i != 100) leftOther = std::max (leftOther, std::abs (s.l[i]));
+        check ("ensemble, full spread: direct sound left, chorus voice right",
+               std::abs (s.l[100] - 1.0f) < 1e-4f && leftOther < 1e-4f && rightEarly < 1e-6f && rightLater > 0.05,
+               fmt ("left %.4f, right early %.2g, later energy %.3f", s.l[100], rightEarly, rightLater) + fmt (", left elsewhere %.2g", leftOther));
     }
 }
 
@@ -314,9 +335,11 @@ static void testLevels()
         });
         run (*q, ws, 512);
         // The built-in gentle roll-off removes part of white noise's (mostly high) energy.
-        const double wl = db (rms (ws.l, 48000) / rms (w.l, 48000));
+        // Measured over both channels: Ensemble keeps the direct sound on one side.
+        auto power = [] (const Stereo& x) { const double l = rms (x.l, 48000), r = rms (x.r, 48000); return std::sqrt (0.5 * (l * l + r * r)); };
+        const double wl = db (power (ws) / power (w));
         check (std::string ("white noise: 100% wet level within -4.5..+1 dB (") + algoName (a) + ")",
-               wl > -4.5 && wl < 1.0, fmt ("L %.2f dB", wl));
+               wl > -4.5 && wl < 1.0, fmt ("both channels %.2f dB", wl));
     }
     // Overall level at the default mix stays near unity (predictable gain).
     for (int a = 0; a < 3; ++a)
@@ -350,7 +373,8 @@ static void testSinePitch()
         // show the pitch of the individual voices).
         const auto& vs = p->getVisualState();
         const auto& cfg = getAlgorithmConfig ((Algorithm) a);
-        const double slope = cfg.shape == dsp::LfoShape::sine ? 2.0 * 3.14159265358979 : 6.0;
+        // Max slope of the LFO shape per cycle (the rounded triangle: 4 / 0.925, see Modulation.h)
+        const double slope = cfg.shape == dsp::LfoShape::sine ? 2.0 * 3.14159265358979 : 4.0 / 0.925;
         double worst = 0;
         for (int k = 0; k < vs.numVoices.load(); ++k)
         {
@@ -375,18 +399,19 @@ static void testSinePitch()
     }
 
     // Dimension in mono: the two complementary voices' pitch movement cancels in the
-    // sum. Measured on the mono sum of a 100 Hz sine (each voice alone would move by
-    // about the deviation computed above). 100 Hz keeps the voices' phase difference small
-    // enough that the sum never fades out, which would make zero crossings unreliable.
+    // sum. Measured on the mono sum of a low sine (each voice alone would move by about
+    // the deviation computed above).
     {
         auto p = make (48000, 512, [] (ChorusProcessor& c) { setAlgo (c, 2); c.getParameters().set (pMix, 100.0f); c.getParameters().set (pDepth, 100.0f); c.getParameters().set (pFeedback, 0.0f); });
-        auto s = sine (48000 * 4, 48000, 100.0, 0.5f);
+        // 50 Hz: at full depth the voices are up to 5 ms apart, which must stay well below
+        // half a period so the sum never fades out (zero crossings stay reliable).
+        auto s = sine (48000 * 4, 48000, 50.0, 0.5f);
         run (*p, s, 512);
         std::vector<float> mid (s.size());
         for (size_t i = 0; i < s.size(); ++i) mid[i] = 0.5f * (s.l[i] + s.r[i]);
-        const double monoCents = worstPitchCents (mid, 48000, 48000.0, 100.0, 2);
+        const double monoCents = worstPitchCents (mid, 48000, 48000.0, 50.0, 2);
         const auto& vs = p->getVisualState();
-        const double voiceCents = 1200.0 * std::log2 (1.0 + vs.excursionMs.load() * 0.001 * vs.voices[0].rateHz.load() * 6.0);
+        const double voiceCents = 1200.0 * std::log2 (1.0 + vs.excursionMs.load() * 0.001 * vs.voices[0].rateHz.load() * 4.0 / 0.925);
         check ("dimension: mono sum has much less pitch movement than each voice",
                monoCents < 0.35 * voiceCents, fmt ("mono %.2f cents vs voice %.2f cents", monoCents, voiceCents));
     }
@@ -451,6 +476,95 @@ static void testMonoAndStereo()
         }
         bool ok = true; for (float x : m) ok &= std::isfinite (x);
         check ("mono in / mono out processes and stays finite", ok && rms (m) > 0.1);
+    }
+}
+
+// The Dimension unit's buttons (dim1..dim4): combinations, fixed settings, stereo
+static void testDimensionButtons()
+{
+    auto same = [] (int a, int b) { return dimensionButtonSetting (a) == dimensionButtonSetting (b); };
+    check ("dimension buttons: none in = knobs (no setting)", dimensionButtonSetting (0) == nullptr);
+    check ("dimension buttons: 1+2 = 1, 3+4 = 4, 1+2+3 = 1+3, 2+3+4 = 2+4, all = 1+4 (as measured)",
+           same (3, 1) && same (12, 8) && same (7, 5) && same (14, 10) && same (15, 9) && same (11, 9) && same (13, 9));
+    {
+        int distinct = 0;
+        for (int m = 1; m < 16; ++m)
+        {
+            bool seen = false;
+            for (int k = 1; k < m; ++k) seen = seen || same (k, m);
+            distinct += seen ? 0 : 1;
+        }
+        check ("dimension buttons: 15 combinations, 8 different sounds", distinct == 8, fmt ("%.0f", (double) distinct));
+    }
+
+    auto withButtons = [] (int mask, int algo, std::function<void (ChorusProcessor&)> more = {})
+    {
+        return make (48000, 512, [=] (ChorusProcessor& c)
+        {
+            setAlgo (c, algo);
+            c.getParameters().set (pMix, 50.0f);
+            for (int k = 0; k < 4; ++k) c.getParameters().set (pDim1 + k, (mask >> k) & 1 ? 1.0f : 0.0f);
+            if (more) more (c);
+        });
+    };
+
+    // With a button in, the knobs it replaces change nothing
+    {
+        auto a = withButtons (1, 2);
+        auto b = withButtons (1, 2, [] (ChorusProcessor& c)
+        {
+            c.getParameters().set (pRate, 5.0f);   c.getParameters().set (pDepth, 100.0f);
+            c.getParameters().set (pDelay, 30.0f); c.getParameters().set (pFeedback, 60.0f);
+            c.getParameters().set (pSpread, 0.0f);
+        });
+        auto in = noise (48000 * 2, 121, 0.3f);
+        auto sa = in, sb = in;
+        run (*a, sa, 512);
+        run (*b, sb, 512);
+        float diff = 0.0f;
+        for (size_t i = 0; i < sa.size(); ++i) diff = std::max ({ diff, std::abs (sa.l[i] - sb.l[i]), std::abs (sa.r[i] - sb.r[i]) });
+        check ("dimension buttons: Rate, Depth, Delay, Feedback and Spread are ignored", diff < 1.0e-6f, fmt ("max diff %.2g", diff));
+    }
+    // ...and outside Dimension the buttons do nothing
+    {
+        auto a = withButtons (0, 0), b = withButtons (15, 0);
+        auto in = noise (48000, 122, 0.3f);
+        auto sa = in, sb = in;
+        run (*a, sa, 512);
+        run (*b, sb, 512);
+        float diff = 0.0f;
+        for (size_t i = 0; i < sa.size(); ++i) diff = std::max ({ diff, std::abs (sa.l[i] - sb.l[i]), std::abs (sa.r[i] - sb.r[i]) });
+        check ("dimension buttons: no effect in Classic", diff == 0.0f, fmt ("max diff %.2g", diff));
+    }
+    // Every combination: wide like the unit (L/R correlation 0.5 - 0.85 on a mono source at
+    // Mix 50 %; the unit measures 0.58 - 0.78), mono-safe, and about as loud as the unit
+    // (which measures -2.0 to -2.4 dB on white noise; Auto Gain off here)
+    {
+        double worstLoss = 0.0, lo = 1.0, hi = -1.0, worstLevel = 0.0;
+        bool finite = true;
+        for (int m = 1; m < 16; ++m)
+        {
+            auto p = withButtons (m, 2, [] (ChorusProcessor& c) { c.getParameters().set (pAutoGain, 0.0f); });
+            auto in = pink (48000 * (quick ? 3 : 5), 131, 0.25f, true);
+            auto s = in;
+            run (*p, s, 512);
+            finite = finite && allFinite (s);
+            std::vector<float> mid (s.size());
+            for (size_t i = 0; i < s.size(); ++i) mid[i] = 0.5f * (s.l[i] + s.r[i]);
+            const double stereoRms = std::sqrt (0.5 * (rms (s.l, 48000) * rms (s.l, 48000) + rms (s.r, 48000) * rms (s.r, 48000)));
+            worstLoss = std::min (worstLoss, db (rms (mid, 48000) / stereoRms));
+            const double c = correlation (s.l, s.r, 48000);
+            lo = std::min (lo, c);
+            hi = std::max (hi, c);
+            const double level = db (stereoRms / rms (in.l, 48000));
+            if (std::abs (level) > std::abs (worstLevel)) worstLevel = level;
+        }
+        check ("dimension buttons: every combination wide like the unit (corr 0.5..0.85)", lo > 0.5 && hi < 0.85,
+               fmt ("corr %.2f..%.2f", lo, hi));
+        check ("dimension buttons: every combination mono-safe (fold-down loses < 1.5 dB)", worstLoss > -1.5,
+               fmt ("worst %.2f dB", worstLoss));
+        check ("dimension buttons: level -3..+1 dB like the unit, finite", finite && worstLevel > -3.0 && worstLevel < 1.0,
+               fmt ("worst %.2f dB", worstLevel));
     }
 }
 
@@ -988,6 +1102,7 @@ int main (int argc, char** argv)
     testLevels();
     testSinePitch();
     testMonoAndStereo();
+    testDimensionButtons();
     testExtremeFeedback();
     testAutomationAndSwitching();
     testSampleRatesAndBlocks();

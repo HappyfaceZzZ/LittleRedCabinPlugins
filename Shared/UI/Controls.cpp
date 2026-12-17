@@ -17,8 +17,13 @@ namespace lrc::ui
     juce::Rectangle<float> SegmentedControl::segment (int i) const
     {
         const int n = juce::jmax (1, items.size());
-        const float w = ((float) getWidth() - gap * (float) (n - 1)) / (float) n;
-        return { (float) i * (w + gap), 0.0f, w, (float) getHeight() };
+        // A selected key with an inset grows by most of the inset, taken from the others
+        const int grown = insetIndex == selected && insetWidth > 0.0f ? selected : -1;
+        const float extra = grown >= 0 ? insetWidth * 0.75f : 0.0f;
+        const float w = ((float) getWidth() - gap * (float) (n - 1) - extra) / (float) n;
+        float x = 0.0f;
+        for (int k = 0; k < i; ++k) x += w + (k == grown ? extra : 0.0f) + gap;
+        return { x, 0.0f, w + (i == grown ? extra : 0.0f), (float) getHeight() };
     }
 
     void SegmentedControl::paint (juce::Graphics& g)
@@ -32,13 +37,24 @@ namespace lrc::ui
             theme::drawKey (g, r, on, over && isEnabled(), false);
             g.setColour (on ? theme::textOnDark : theme::textPrimary);
             g.setFont (theme::caps (fontSize, 0.2f));
-            g.drawText (items[i], r, juce::Justification::centred, false);
+            if (on && i == insetIndex && insetWidth > 0.0f)
+                g.drawText (items[i], r.withTrimmedRight (insetWidth).withTrimmedLeft (12.0f), juce::Justification::centredLeft, false);
+            else
+                g.drawText (items[i], r, juce::Justification::centred, false);
         }
         if (hasKeyboardFocus (false))
         {
             g.setColour (theme::sage);
             g.drawRoundedRectangle (segment (selected).expanded (2.5f), theme::radius + 2.0f, 1.2f);
         }
+    }
+
+    void SegmentedControl::setLabelInset (int index, float rightInset)
+    {
+        if (index == insetIndex && juce::approximatelyEqual (rightInset, insetWidth)) return;
+        insetIndex = index;
+        insetWidth = rightInset;
+        repaint();
     }
 
     void SegmentedControl::select (int index)

@@ -16,6 +16,10 @@ namespace lrc::ui
         SegmentedControl (const EffectUiContext& ctx, const std::string& paramId);
         void setGap (float g) { gap = g; repaint(); }
         void setFontSize (float s) { fontSize = s; repaint(); }
+        // Room kept free on the right of a selected key (for controls laid over it); its
+        // label moves to the left and the key grows by most of the room
+        void setLabelInset (int index, float rightInset);
+        juce::Rectangle<float> getSegmentBounds (int i) const { return segment (i); }
         int getSelectedIndex() const noexcept { return selected; }
         void paint (juce::Graphics&) override;
         void mouseUp (const juce::MouseEvent&) override;
@@ -30,6 +34,8 @@ namespace lrc::ui
         juce::StringArray items;
         int selected = 0;
         float gap = 18.0f, fontSize = 12.5f;
+        int insetIndex = -1;
+        float insetWidth = 0.0f;
     };
 
     // Pill switch for a boolean parameter. `inverted` shows "on" when the parameter

@@ -4,13 +4,19 @@
 //
 //   Classic    3 voices, sine LFOs at slightly different rates, gentle built-in
 //              high-frequency roll-off, optional analog colour, full feedback.
-//   Ensemble   6 voices with decorrelated rates/phases/positions, a slow chorus LFO
-//              plus a faint fast vibrato per voice (string-ensemble style), stronger
-//              drift, sqrt(N)-normalised summing, reduced feedback.
-//   Dimension  a complementary voice pair with rounded-triangle LFOs in anti-phase,
-//              a mid/side output matrix whose side signal is high-passed (bass stays
-//              centred) and little feedback. In mono the two voices' pitch movement
-//              largely cancels, so it widens without audible detune.
+//   Ensemble   after the 1976 Boss CE-1 Chorus Ensemble: one bucket-brigade voice
+//              (around 5 ms) swept by a triangle-like LFO, the dark band limit of a
+//              BBD, and the CE-1 / JC-120 stereo picture: with Spread up, the left
+//              side carries the direct sound and the right side the chorus voice, so
+//              the two meet in the room (and in a mono fold-down, without cancelling).
+//   Dimension  after the 1979 Roland SDD-320 Dimension D: two bucket-brigade voices
+//              swept in exact anti-phase by one triangle-like LFO, each band-limited
+//              like a BBD, a mid/side output matrix whose side signal is high-passed
+//              (bass stays centred) and little feedback. In mono the two voices' pitch
+//              movement largely cancels, so it widens without audible detune. The
+//              unit's four buttons (any combination) are parameters dim1..dim4: with
+//              one in, the settings measured on a modelled unit replace Rate, Depth,
+//              Delay, Feedback and Spread (dimensionButtonSetting below).
 //
 // Each algorithm has its own delay lines; all of them are kept filled with the input,
 // so switching algorithm crossfades (40 ms) between two fully primed engines.
@@ -30,6 +36,22 @@
 namespace lrc::chorus
 {
     inline constexpr int maxVoices = 6;
+
+    // What a combination of Dimension buttons sets. Measured with white noise on a
+    // modelled SDD-320 (UADx Studio D Chorus, all 15 combinations; LrcMeasure and
+    // tools/measure.py). The combinations reduce to eight sounds: the lowest button
+    // picks the delay range (1, else 2, else 3/4), 1 or 2 together with 3 or 4 runs the
+    // LFO at 0.36 Hz, and 4 makes the cross-fed second voice almost as loud as the first.
+    struct DimensionButtonSetting
+    {
+        float rateHz, centreMs, excursionMs;
+        float crossfeed;   // k in L = a - k b, R = b - k a
+        float wetTrim;     // wet gain, so that Mix 50% gives the unit's dry / wet balance
+    };
+    // nullptr for mask 0 (no button in)
+    const DimensionButtonSetting* dimensionButtonSetting (int mask) noexcept;
+
+    struct Targets;
 
     // Static description of an algorithm (data, not code paths).
     struct VoiceConfig
@@ -54,6 +76,12 @@ namespace lrc::chorus
         float vibratoAmountMs;     // fast vibrato excursion at 100% depth (0 = none)
         bool  complementaryPair;   // Dimension: anti-phase pair + M/S matrix
         float sideHighpassHz;      // Dimension: side signal high-pass
+        float bbdLowpassHz;        // band limit of a bucket-brigade line (0 = none)
+        float bbdPoleHz;           // order 3: the extra one-pole's corner (0 = same as above)
+        int   bbdOrder;            // 3 = one pole + a Q 1 section, 6 = Butterworth in three sections
+        float bbdHighpassHz;       // one-pole low cut of the line (0 = none)
+        bool  dryOnLeft;           // Ensemble (CE-1): Spread moves the direct sound to the left
+        float sideWidth;           // Dimension: cross-feed k of the inverted second voice at full Spread
     };
 
     const AlgorithmConfig& getAlgorithmConfig (Algorithm a) noexcept;
@@ -128,6 +156,7 @@ namespace lrc::chorus
         bool prepared = false;
 
         dsp::FrameParameters frameParameters() const noexcept;
+        Targets makeTargets (float rateHz) const noexcept;
         void publishVisuals() noexcept;
     };
 }
