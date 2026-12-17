@@ -182,6 +182,13 @@ namespace lrc::ui::motifs
         paint (g, "M77 32Q85 19 96 25Q92 35 77 32Z", theme::sage, leafB);
     }
 
+    // Mode pictures (ModeColumn) are drawn in 200 x 200 units; this fits them into `r`
+    inline juce::AffineTransform fitSquare (juce::Rectangle<float> r)
+    {
+        const float s = juce::jmin (r.getWidth(), r.getHeight()) / 200.0f;
+        return juce::AffineTransform::scale (s).translated (r.getCentreX() - 100.0f * s, r.getCentreY() - 100.0f * s);
+    }
+
     // An emblem tile as a component. It breathes while `activity` (0..1, read on the
     // message thread, e.g. mix while audio runs) is above zero, at about 30 fps, and
     // is still otherwise (no repaints when nothing moves).

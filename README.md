@@ -33,14 +33,14 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/krusning-v2-classic.png" alt="Krusning"></a>
+      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/krusning-v3-classic.png" alt="Krusning"></a>
       <h3><a href="Plugins/Chorus/README.md">Krusning</a></h3>
       Ringar på vattnet: en varm stereo-chorus med tre algoritmer: <b>Classic</b>, <b>Ensemble</b> och <b>Dimension</b>.
       Fokusband, autogain, 16 förinställningar, A/B och smart slumpning.
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
     <td width="50%" valign="top">
-      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v2-tape.png" alt="Eko"></a>
+      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v3-tape.png" alt="Eko"></a>
       <h3><a href="Plugins/Delay/README.md">Eko</a></h3>
       Ett eko med tre algoritmer: <b>Tape</b> med glidande tonhöjd och bandmättnad, <b>Digital</b> rent
       och exakt, <b>Diffuse</b> som smetas ut mot en rumsklang. Ping-pong, tempo-synk, ducking, Freeze,

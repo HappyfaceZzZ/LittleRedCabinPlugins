@@ -1,29 +1,32 @@
 #pragma once
 
-// Expanded Delay editor: the effect body only (title bar with active switch,
-// algorithm selector, Freeze switch and algorithm lock, the display with its ECHOES /
-// FILTER tabs, the six main knobs and the expandable advanced row). Global controls (presets, undo, A/B, randomize,
+// Expanded Delay editor: the effect body only (the mode column on the left with the
+// name, active switch, a picture per algorithm, the algorithm lock and the Freeze
+// switch; on the right the display with its ECHOES / FILTER tabs, the six main knobs
+// and the expandable advanced row). Global controls (presets, undo, A/B, randomize,
 // metering) belong to the host around it: the standalone plugin's header/footer
 // today, the FLORA wrapper later.
 //
 // With Sync on, the Time knob becomes a note-value knob (same place, same label).
 //
-// Logical size 1000 x 480; the host scales it.
+// Logical size 1200 x 480; the host scales it.
 
 #include "DelayVisualizer.h"
 #include "LoopFilterView.h"
+#include "DelayPictures.h"
 #include "../../Shared/UI/RotaryKnob.h"
 #include "../../Shared/UI/Controls.h"
 #include "../../Shared/UI/FocusBandStrip.h"
 #include "../../Shared/UI/EffectEditorBody.h"
 #include "../../Shared/UI/Motifs.h"
+#include "../../Shared/UI/ModeColumn.h"
 
 namespace lrc::delay
 {
     class DelayEditor : public ui::EffectEditorBody, private juce::Timer
     {
     public:
-        static constexpr int logicalWidth = 1000, logicalHeight = 480;
+        static constexpr int logicalWidth = 1200, logicalHeight = 480;
 
         DelayEditor (const ui::EffectUiContext& ctx, const VisualState& visuals);
         ~DelayEditor() override;
@@ -48,6 +51,7 @@ namespace lrc::delay
         ui::FocusBandStrip& getBandStrip() { return band; }
         ui::ToggleSwitch& getSyncSwitch() { return sync; }
         ui::ToggleSwitch& getFreezeSwitch() { return freeze; }
+        ui::ModeColumn& getModeColumn() { return column; }
         void refreshStates();
 
     private:
@@ -72,11 +76,9 @@ namespace lrc::delay
         DisplayTabs tabs;
         bool filterShown = false;
         ui::SegmentedControl msControl;
-        ui::motifs::MotifEmblem emblem;
+        ui::ModeColumn column;
         juce::Rectangle<int> plateArea;
-        int titleTextWidth = 0;   // EKO in the headline font, measured in resized()
         ui::ToggleSwitch active;
-        ui::SegmentedControl modes;
         ui::IconButton algorithmLock { "Lock the algorithm when randomizing", ui::icons::Icon::lockOpen };
         ui::IconButton back { "Back to the chain", ui::icons::Icon::chevronLeft };
         std::vector<std::unique_ptr<ui::RotaryKnob>> mainKnobs, advancedKnobs;
@@ -84,7 +86,6 @@ namespace lrc::delay
         ui::ToggleSwitch sync, freeze;
         ui::FocusBandStrip band;
         bool advancedOpen = false, hasBack = false;
-        juce::Rectangle<int> titleArea, syncLabel, freezeLabel, advancedArea;
-        float freezeDividerX = 0.0f;
+        juce::Rectangle<int> syncLabel, freezeLabel, advancedArea;
     };
 }

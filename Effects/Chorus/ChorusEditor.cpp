@@ -7,30 +7,26 @@ namespace lrc::chorus
     ChorusEditor::ChorusEditor (const EffectUiContext& c, const VisualState& visuals)
         : ctx (c),
           visualizer (visuals, false),
+          column (c, ids::algorithm, "KRUSNING", theme::sage, pictures::modes(),
+                  [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+                  {
+                      // the picture breathes with the wet signal while audio runs
+                      const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                      idle = counter != last ? 0 : idle + 1;
+                      last = counter;
+                      if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                      return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+                  }),
           active (c, ids::bypass, theme::sage, true),
-          modes (c, ids::algorithm),
           dimensionButtons (c),
           sync (c, ids::sync, theme::sage),
-          band (c, theme::sage),
-          emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
-                   { motifs::krusningEmblem (g, r, tide, swell, 4.0f); },
-                   [&visuals, last = std::uint32_t (0), idle = 0] () mutable
-                   {
-                       // breathes with the wet signal while audio runs
-                       const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
-                       idle = counter != last ? 0 : idle + 1;
-                       last = counter;
-                       if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
-                       return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
-                   })
+          band (c, theme::sage)
     {
-        addAndMakeVisible (emblem);
+        addAndMakeVisible (column);
         addAndMakeVisible (band);
         addAndMakeVisible (visualizer);
         addAndMakeVisible (active);
-        addAndMakeVisible (modes);
         addChildComponent (dimensionButtons);
-        modes.setGap (12.0f);
         addAndMakeVisible (algorithmLock);
         addChildComponent (back);
         active.setTooltip ("Effect on / off (click-free bypass)");
@@ -84,6 +80,7 @@ namespace lrc::chorus
         hasBack = f != nullptr;
         back.onClick = std::move (f);
         back.setVisible (hasBack);
+        column.setHasBack (hasBack);
         resized();
         repaint();
     }
@@ -113,14 +110,9 @@ namespace lrc::chorus
             }
         if (const bool s = isRelevant (pSync, algo, buttons); sync.isEnabled() != s) sync.setEnabled (s);
 
-        // Dimension: the unit's buttons 1-4 sit on the selected DIMENSION key
+        // Dimension: the unit's buttons 1-4 sit under the Dimension picture
         const bool showButtons = algo == Algorithm::dimension;
-        if (dimensionButtons.isVisible() != showButtons)
-        {
-            dimensionButtons.setVisible (showButtons);
-            modes.setLabelInset ((int) Algorithm::dimension, showButtons ? (float) DimensionButtons::preferredWidth + 16.0f : 0.0f);
-            resized();
-        }
+        if (dimensionButtons.isVisible() != showButtons) dimensionButtons.setVisible (showButtons);
         getKnob (ids::rate).repaint();
         const bool locked = ctx.locks != nullptr && ctx.locks->isLocked (ids::algorithm);
         algorithmLock.setIcon (locked ? icons::Icon::lockClosed : icons::Icon::lockOpen);
@@ -131,29 +123,17 @@ namespace lrc::chorus
 
     void ChorusEditor::resized()
     {
-        auto r = getLocalBounds();
-        auto title = r.removeFromTop (60).reduced (24, 0);
-        if (hasBack) back.setBounds (title.removeFromLeft (28).withSizeKeepingCentre (28, 32));
-        // Emblem tile, KRUSNING in the headline face, then the active switch
-        emblem.setBounds (title.removeFromLeft (51).withSizeKeepingCentre (51, 34));
-        title.removeFromLeft (12);
-        titleTextWidth = (int) std::ceil (theme::textWidth (theme::headline (27.0f), "KRUSNING")) + 2;
-        titleArea = title.removeFromLeft (titleTextWidth + 12 + 44);
-        active.setBounds (titleArea.withTrimmedLeft (titleTextWidth + 12).removeFromLeft (44).withSizeKeepingCentre (44, 22));
-        algorithmLock.setBounds (title.removeFromRight (34).withSizeKeepingCentre (34, 34));
-        {
-            // mode keys centred in the room between the title and the lock
-            auto room = title.withTrimmedLeft (20).withTrimmedRight (28);
-            const int w = juce::jmin (3 * 196 + 2 * 12, room.getWidth());
-            modes.setBounds (room.withSizeKeepingCentre (w, 34));
-            const auto key = modes.getSegmentBounds ((int) Algorithm::dimension).toNearestInt() + modes.getPosition();
-            dimensionButtons.setBounds (key.withTrimmedLeft (key.getWidth() - DimensionButtons::preferredWidth - 10)
-                                           .withTrimmedRight (10));
-        }
+        auto r = getLocalBounds().withTrimmedTop (12);
+        // The mode column on the left; the editor's own controls sit in its areas
+        column.setBounds (r.removeFromLeft (20 + ui::ModeColumn::preferredWidth).withTrimmedLeft (20).withTrimmedBottom (6));
+        const auto at = [this] (juce::Rectangle<int> a) { return a + column.getPosition(); };
+        if (hasBack) back.setBounds (at (column.getBackArea()));
+        active.setBounds (at (column.getSwitchArea()));
+        algorithmLock.setBounds (at (column.getLockArea()));
+        dimensionButtons.setBounds (at (column.getExtraArea()));
 
-        r.removeFromTop (6);
-        auto body = r.reduced (20, 0);
-        const int vizHeight = advancedOpen ? 76 : 186;
+        auto body = r.withTrimmedLeft (20).withTrimmedRight (20);
+        const int vizHeight = advancedOpen ? 124 : 234;
         visualizer.setBounds (body.removeFromTop (vizHeight));
         body.removeFromTop (10);
         // The controls sit on a tinted plate in the product colour (like the website's
@@ -204,16 +184,6 @@ namespace lrc::chorus
                           theme::sage.darker (0.2f), theme::mustard, theme::terracotta);
             g.endTransparencyLayer();
         }
-
-        // Title: KRUSNING + active switch, thin dividers like the header
-        g.setColour (theme::textPrimary);
-        g.setFont (theme::headline (27.0f));
-        g.drawText ("KRUSNING", titleArea.withWidth (titleTextWidth).translated (0, 1), juce::Justification::centredLeft, false);
-        g.setColour (theme::divider);
-        const float y0 = 18.0f, y1 = 42.0f;
-        g.fillRect ((float) titleArea.getRight() + 8.0f, y0, 1.0f, y1 - y0);
-        g.fillRect ((float) algorithmLock.getX() - 18.0f, y0, 1.0f, y1 - y0);
-        if (hasBack) g.fillRect ((float) back.getRight() + 8.0f, y0, 1.0f, y1 - y0);
 
         if (advancedOpen)
         {

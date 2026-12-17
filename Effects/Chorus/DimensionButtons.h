@@ -1,6 +1,6 @@
 #pragma once
 
-// The Dimension unit's four buttons, laid over the selected DIMENSION key: small
+// The Dimension unit's four buttons, under the Dimension picture in the mode column:
 // latching keys 1-4 bound to dim1..dim4. Any combination may be in, as on the unit
 // (pressing one never releases another).
 
@@ -13,7 +13,7 @@ namespace lrc::chorus
     class DimensionButtons : public juce::Component
     {
     public:
-        static constexpr int keySize = 20, keyGap = 4;
+        static constexpr int keySize = 28, keyGap = 8;
         static constexpr int preferredWidth = 4 * keySize + 3 * keyGap;
 
         explicit DimensionButtons (const ui::EffectUiContext& ctx)
@@ -59,15 +59,20 @@ namespace lrc::chorus
                 using namespace ui::theme;
                 auto r = getLocalBounds().toFloat().reduced (0.5f);
                 const bool on = getToggleState();
-                // On the espresso key: sage when in, a faint ivory outline when out
-                auto fill = on ? sage : textOnDark.withAlpha (over ? 0.16f : 0.06f);
-                if (down) fill = fill.darker (0.2f);
+                // On the ivory column: sage when in, a raised ivory key when out
+                auto fill = on ? sage : (over ? surfaceRaised : surfaceRaised.withAlpha (0.7f));
+                if (down) fill = fill.darker (0.12f);
                 g.setColour (fill);
-                g.fillRoundedRectangle (r, 4.0f);
-                g.setColour (on ? sage.brighter (0.2f) : textOnDark.withAlpha (0.5f));
-                g.drawRoundedRectangle (r, 4.0f, 1.0f);
-                g.setColour (on ? espresso : textOnDark.withAlpha (0.85f));
-                g.setFont (caps (11.0f, 0.0f));
+                g.fillRoundedRectangle (r, radius + 1.0f);
+                g.setColour (on ? espresso : espresso.withAlpha (over ? 0.8f : 0.5f));
+                g.drawRoundedRectangle (r.reduced (0.5f), radius + 1.0f, on ? 1.5f : 1.0f);
+                if (hasKeyboardFocus (false))
+                {
+                    g.setColour (espresso.withAlpha (0.6f));
+                    g.drawRoundedRectangle (r.reduced (3.0f), radius, 1.0f);
+                }
+                g.setColour (espresso);
+                g.setFont (caps (12.5f, 0.0f));
                 g.drawText (getButtonText(), r.translated (0.0f, down ? 0.5f : 0.0f), juce::Justification::centred, false);
             }
 

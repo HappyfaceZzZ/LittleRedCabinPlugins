@@ -336,7 +336,7 @@ int main()
         auto* pe = dynamic_cast<DelayPluginEditor*> (editor.get());
         auto& ex = pe->getDelayEditor();
         delay::DelayCompactEditor compact (p.getUiContext(), p.getDsp().getVisualState());
-        check ("editor opens at 1000 x 600 or the saved size", pe != nullptr && editor->getWidth() >= 700);
+        check ("editor opens at 1200 x 600 or the saved size", pe != nullptr && editor->getWidth() >= 840);
 
         compact.getTimeKnob().setNormalisedAsGesture (0.75f);
         const float t = value (p, "time");
@@ -346,6 +346,12 @@ int main()
         check ("compact Mix knob follows the expanded one", std::abs (compact.getMixKnob().getPlainValue() - 60.0f) < 0.01f);
         compact.cycleAlgorithm();
         check ("compact algorithm button cycles the algorithm", value (p, "algorithm") == 1.0f);
+        check ("mode column follows the algorithm", ex.getModeColumn().getSelectedIndex() == 1);
+        ex.getModeColumn().getKey (2).onClick();
+        check ("mode column key picks the algorithm", value (p, "algorithm") == 2.0f && ex.getModeColumn().getSelectedIndex() == 2);
+        check ("mode column has one key per algorithm", ex.getModeColumn().getNumModes() == 3
+                                                      && ex.getModeColumn().getKey (0).getTitle() == "TAPE");
+        ex.getModeColumn().getKey (1).onClick();
 
         ex.refreshStates();
         check ("Diffusion is only active for Diffuse", ! ex.getKnob ("diffusion").isEnabled());

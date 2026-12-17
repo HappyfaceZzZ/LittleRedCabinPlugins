@@ -67,12 +67,14 @@ EffectPluginEditor::EffectPluginEditor (EffectAudioProcessor& p, juce::Colour ac
     body->setBounds (0, headerHeight, logicalWidth, bodyHeight);
     footer->setBounds (0, headerHeight + bodyHeight, logicalWidth, logicalHeight - headerHeight - bodyHeight);
 
-    // Restore the saved size before limits are applied, then keep the aspect ratio.
+    // Restore the saved size before limits are applied, then keep the aspect ratio. The
+    // height is kept (the window was 1000 x 600 before the mode column made it wider).
     const auto saved = processor.getEditorSize();
     setResizable (true, true);
-    setResizeLimits (700, 420, 2000, 1200);
+    setResizeLimits (840, 420, 2400, 1200);
     getConstrainer()->setFixedAspectRatio ((double) logicalWidth / (double) logicalHeight);
-    setSize (juce::jlimit (700, 2000, saved.x), juce::jlimit (420, 1200, saved.x * logicalHeight / logicalWidth));
+    const int height = juce::jlimit (420, 1200, saved.y);
+    setSize (height * logicalWidth / logicalHeight, height);
     sizeRestored = true;
 }
 

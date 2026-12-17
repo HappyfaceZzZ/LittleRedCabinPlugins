@@ -84,12 +84,19 @@ set_target_properties(LrcFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Brand artwork (black on transparent, tinted when drawn): wordmark and icon.
 # The full delivered set (black/white, all sizes) is in Shared/Resources/brand/source.
+# Plus the mode pictures of the effects' mode columns (SVG, 200 x 200 viewBox).
 juce_add_binary_data(LrcBrand
     HEADER_NAME LrcBrand.h
     NAMESPACE LrcBrand
     SOURCES
         Shared/Resources/brand/lrc-wordmark.png
-        Shared/Resources/brand/lrc-icon.png)
+        Shared/Resources/brand/lrc-icon.png
+        Shared/Resources/modes/krusning-classic.svg
+        Shared/Resources/modes/krusning-ensemble.svg
+        Shared/Resources/modes/krusning-dimension.svg
+        Shared/Resources/modes/eko-tape.svg
+        Shared/Resources/modes/eko-digital.svg
+        Shared/Resources/modes/eko-diffuse.svg)
 set_target_properties(LrcBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Shared JUCE-side sources (UI components, presets) and the Chorus UI. Listed once
@@ -102,6 +109,7 @@ set(LRC_SHARED_JUCE_SOURCES
     Shared/UI/PluginHeader.cpp
     Shared/UI/PluginFooter.cpp
     Shared/UI/RandomizeControl.cpp
+    Shared/UI/ModeColumn.cpp
     Shared/Presets/PresetManager.cpp
     Shared/Plugin/EffectAudioProcessor.cpp
     Shared/Plugin/EffectPluginEditor.cpp)

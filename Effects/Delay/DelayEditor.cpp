@@ -9,26 +9,24 @@ namespace lrc::delay
           visualizer (visuals, false),
           filterView (c, visuals),
           msControl (c, ids::msMode),
-          emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
-                   { motifs::ekoEmblem (g, r, tide, swell, 4.0f); },
-                   [&visuals, last = std::uint32_t (0), idle = 0] () mutable
-                   {
-                       // breathes with the wet signal while audio runs
-                       const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
-                       idle = counter != last ? 0 : idle + 1;
-                       last = counter;
-                       if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
-                       return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
-                   }),
+          column (c, ids::algorithm, "EKO", theme::mustard, pictures::modes(),
+                  [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+                  {
+                      // the picture breathes with the wet signal while audio runs
+                      const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                      idle = counter != last ? 0 : idle + 1;
+                      last = counter;
+                      if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                      return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+                  }),
           active (c, ids::bypass, theme::mustard, true),
-          modes (c, ids::algorithm),
           division (c, ids::division, theme::mustard),
           sync (c, ids::sync, theme::mustard),
           freeze (c, ids::freeze, theme::mustard),
           band (c, theme::mustard)
     {
+        addAndMakeVisible (column);
         addAndMakeVisible (band);
-        addAndMakeVisible (emblem);
         addAndMakeVisible (visualizer);
         addChildComponent (filterView);
         addAndMakeVisible (tabs);
@@ -39,7 +37,6 @@ namespace lrc::delay
         msControl.setFontSize (9.5f);
         addChildComponent (msControl);
         addAndMakeVisible (active);
-        addAndMakeVisible (modes);
         addAndMakeVisible (algorithmLock);
         addChildComponent (back);
         active.setTooltip ("Effect on / off (click-free bypass)");
@@ -63,7 +60,7 @@ namespace lrc::delay
         addChildComponent (division);
         division.setLabel ("TIME");
         addChildComponent (sync);
-        addAndMakeVisible (freeze);   // a performance switch: always at hand in the title bar
+        addAndMakeVisible (freeze);   // a performance switch: always at hand under the picture
 
         // Cut frequencies: short values so the advanced row stays readable
         auto hz = [] (float v)
@@ -131,6 +128,7 @@ namespace lrc::delay
         hasBack = f != nullptr;
         back.onClick = std::move (f);
         back.setVisible (hasBack);
+        column.setHasBack (hasBack);
         resized();
         repaint();
     }
@@ -225,26 +223,22 @@ namespace lrc::delay
 
     void DelayEditor::resized()
     {
-        auto r = getLocalBounds();
-        auto title = r.removeFromTop (60).reduced (24, 0);
-        if (hasBack) back.setBounds (title.removeFromLeft (28).withSizeKeepingCentre (28, 32));
-        // Emblem tile, EKO in the headline face, then the active switch
-        emblem.setBounds (title.removeFromLeft (51).withSizeKeepingCentre (51, 34));
-        title.removeFromLeft (12);
-        titleTextWidth = (int) std::ceil (theme::textWidth (theme::headline (27.0f), "EKO")) + 2;
-        titleArea = title.removeFromLeft (titleTextWidth + 12 + 44);
-        active.setBounds (titleArea.withTrimmedLeft (titleTextWidth + 12).removeFromLeft (44).withSizeKeepingCentre (44, 22));
-        algorithmLock.setBounds (title.removeFromRight (34).withSizeKeepingCentre (34, 34));
-        title.removeFromRight (36);
-        freezeDividerX = (float) title.getRight() - 18.0f;
-        auto freezeArea = title.removeFromRight (120);
-        freeze.setBounds (freezeArea.removeFromRight (46).withSizeKeepingCentre (46, 24));
-        freezeLabel = freezeArea.withTrimmedRight (10);
-        modes.setBounds (juce::Rectangle<int> (0, 0, 3 * 168 + 2 * 18, 34).withCentre ({ getWidth() / 2, title.getCentreY() }));
+        auto r = getLocalBounds().withTrimmedTop (12);
+        // The mode column on the left; the editor's own controls sit in its areas
+        column.setBounds (r.removeFromLeft (20 + ui::ModeColumn::preferredWidth).withTrimmedLeft (20).withTrimmedBottom (6));
+        const auto at = [this] (juce::Rectangle<int> a) { return a + column.getPosition(); };
+        if (hasBack) back.setBounds (at (column.getBackArea()));
+        active.setBounds (at (column.getSwitchArea()));
+        algorithmLock.setBounds (at (column.getLockArea()));
+        {
+            // FREEZE label + switch, centred under the picture
+            auto extra = at (column.getExtraArea()).withSizeKeepingCentre (130, 28);
+            freeze.setBounds (extra.removeFromRight (46).withSizeKeepingCentre (46, 24));
+            freezeLabel = extra.withTrimmedRight (12);
+        }
 
-        r.removeFromTop (6);
-        auto body = r.reduced (20, 0);
-        const int vizHeight = advancedOpen ? 76 : 186;
+        auto body = r.withTrimmedLeft (20).withTrimmedRight (20);
+        const int vizHeight = advancedOpen ? 124 : 234;
         const auto display = body.removeFromTop (vizHeight);
         visualizer.setBounds (display);
         filterView.setBounds (display);
@@ -307,21 +301,6 @@ namespace lrc::delay
             g.endTransparencyLayer();
         }
 
-        // Title: EKO + active switch, thin dividers like the header
-        g.setColour (theme::textPrimary);
-        g.setFont (theme::headline (27.0f));
-        g.drawText ("EKO", titleArea.withWidth (titleTextWidth).translated (0, 1), juce::Justification::centredLeft, false);
-        g.setColour (theme::divider);
-        const float y0 = 18.0f, y1 = 42.0f;
-        g.fillRect ((float) titleArea.getRight() + 8.0f, y0, 1.0f, y1 - y0);
-        g.fillRect ((float) algorithmLock.getX() - 18.0f, y0, 1.0f, y1 - y0);
-        g.fillRect (freezeDividerX, y0, 1.0f, y1 - y0);
-        g.setColour (theme::textPrimary);
-        g.setFont (theme::caps (11.0f, 0.16f));
-        g.drawText ("FREEZE", freezeLabel, juce::Justification::centredRight, false);
-        g.setColour (theme::divider);
-        if (hasBack) g.fillRect ((float) back.getRight() + 8.0f, y0, 1.0f, y1 - y0);
-
         if (advancedOpen)
         {
             g.setColour (theme::background.interpolatedWith (theme::mustard, 0.6f));
@@ -339,6 +318,11 @@ namespace lrc::delay
     // Leaves resting on the display's corner, as on the website
     void DelayEditor::paintOverChildren (juce::Graphics& g)
     {
+        // The FREEZE label sits on the mode column, so it is drawn over it
+        g.setColour (theme::textPrimary);
+        g.setFont (theme::caps (11.0f, 0.16f));
+        g.drawText ("FREEZE", freezeLabel, juce::Justification::centredRight, false);
+
         const auto v = visualizer.getBounds().toFloat();
         motifs::spray (g, v.getRight() - 18.0f, v.getY() + 8.0f, 32.0f, 0.62f, theme::mustard, theme::terracotta, theme::sage);
     }

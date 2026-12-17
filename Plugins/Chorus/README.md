@@ -14,11 +14,17 @@ En varm stereo-chorus med tre algoritmer som skiljer sig i själva ljudbehandlin
 **Ensemble** och **Dimension**. Den är den första effekten på Little Red Cabins gemensamma grund och
 har fokusband och autogain inbyggt.
 
-![Krusning](../../docs/screenshots/krusning-v2-classic.png)
+Algoritmen väljs med bilder i kolumnen till vänster i stället för textknappar, så att man väljer
+med örat: en stor bild av den valda algoritmen, med namn och en rad om ljudet, och en liten bild
+per algoritm att klicka på. Den stora bilden andas med ljudet. Kolumnen är gemensam för alla
+Little Red Cabin-effekter (`Shared/UI/ModeColumn`). I värdprogrammet heter algoritmerna som förut.
+Bilderna ligger som SVG i `Shared/Resources/modes` och är inbäddade i pluginet.
+
+![Krusning](../../docs/screenshots/krusning-v3-classic.png)
 
 | Fokusband och autogain | Avancerat läge | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/krusning-v2-band.png) | ![Avancerat](../../docs/screenshots/krusning-v2-advanced.png) | ![Kompakt](../../docs/screenshots/krusning-v2-compact.png) |
+| ![Band](../../docs/screenshots/krusning-v3-band.png) | ![Avancerat](../../docs/screenshots/krusning-v3-advanced.png) | ![Kompakt](../../docs/screenshots/krusning-v3-compact.png) |
 
 ## Bygga
 
@@ -106,7 +112,7 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
   rösten inverterad och svagare (V = a − k·b, H = b − k·a), och sidosignalen högpassas
   (24 dB/okt vid 150 Hz) så att basen förblir mono. Ger bredd med nästan ingen
   tonhöjdsmodulation i monosumman. När Dimension är valt visas apparatens fyra knappar, 1 2 3 4,
-  på Dimension-knappen. De fungerar som på originalet: flera kan vara intryckta samtidigt, och en
+  under Dimension-bilden. De fungerar som på originalet: flera kan vara intryckta samtidigt, och en
   knapp hoppar inte ur när du trycker på en annan. Med någon knapp intryckt följer Rate, Depth,
   Delay, Feedback och Spread apparatens uppmätta inställningar (de rattarna blir grå), och Mix 50 %
   ger apparatens balans mellan torrt och vått. Alla 15 kombinationer är uppmätta. De ger 8 olika

@@ -122,7 +122,7 @@ namespace lrc::plugin
         float randomIntensity = 0.75f;
         std::uint64_t seedCounter = 0;
         bool advancedOpen = false;
-        juce::Point<int> editorSize { 1000, 600 };
+        juce::Point<int> editorSize { 1200, 600 };
 
         void copyParametersToDsp() noexcept;
         void processModule (juce::AudioBuffer<float>&);

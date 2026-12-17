@@ -1,7 +1,7 @@
 #pragma once
 
 // Standalone window shared by every Little Red Cabin effect: shared header + the
-// effect's editor body + shared footer. Laid out at a logical 1000 x 600 and scaled
+// effect's editor body + shared footer. Laid out at a logical 1200 x 600 and scaled
 // as a whole (vector drawing, so it stays sharp at any size and display scale).
 
 #include "EffectAudioProcessor.h"
@@ -14,7 +14,7 @@ namespace lrc::plugin
     class EffectPluginEditor : public juce::AudioProcessorEditor
     {
     public:
-        static constexpr int logicalWidth = 1000, logicalHeight = 600, headerHeight = 64;
+        static constexpr int logicalWidth = 1200, logicalHeight = 600, headerHeight = 64;
 
         // `body` is laid out below the header at its own logical height.
         EffectPluginEditor (EffectAudioProcessor&, juce::Colour accent, std::unique_ptr<ui::EffectEditorBody> body);

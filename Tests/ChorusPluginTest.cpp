@@ -365,7 +365,7 @@ int main()
         std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
         auto* pe = dynamic_cast<ChorusPluginEditor*> (editor.get());
         chorus::ChorusCompactEditor compact (p.getUiContext(), p.getDsp().getVisualState());
-        check ("editor opens at 1000 x 600 or the saved size", pe != nullptr && editor->getWidth() >= 700);
+        check ("editor opens at 1200 x 600 or the saved size", pe != nullptr && editor->getWidth() >= 840);
 
         compact.getDepthKnob().setNormalisedAsGesture (0.9f);
         const float d = value (p, "depth");
@@ -375,6 +375,21 @@ int main()
         check ("compact Mix knob follows the expanded one", std::abs (compact.getMixKnob().getPlainValue() - 60.0f) < 0.01f);
         compact.cycleAlgorithm();
         check ("compact algorithm button cycles the mode", value (p, "algorithm") == 1.0f);
+        {
+            auto& ce = pe->getChorusEditor();
+            auto& column = ce.getModeColumn();
+            check ("mode column follows the algorithm", column.getSelectedIndex() == 1);
+            ce.refreshStates();
+            check ("Dimension buttons hidden outside Dimension", ! ce.getDimensionButtons().isVisible());
+            column.getKey (2).onClick();
+            ce.refreshStates();
+            check ("mode column key picks the algorithm", value (p, "algorithm") == 2.0f && column.getSelectedIndex() == 2);
+            check ("Dimension buttons show under the Dimension picture",
+                   ce.getDimensionButtons().isVisible()
+                   && column.getBounds().contains (ce.getDimensionButtons().getBounds())
+                   && ce.getDimensionButtons().getY() > column.getY() + (int) column.getPictureArea().getBottom());
+            column.getKey (1).onClick();
+        }
 
         setValue (p, "algorithm", 2.0f);
         pe->getChorusEditor().refreshStates();

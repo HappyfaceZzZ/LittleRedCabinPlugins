@@ -250,7 +250,7 @@ namespace lrc::plugin
         randomIntensity = juce::jlimit (0.0f, 1.0f, (float) root.getProperty ("randomIntensity", 0.75f));
         seedCounter = (std::uint64_t) root.getProperty ("seed", "0").toString().getLargeIntValue();
         advancedOpen = (bool) root.getProperty ("advancedOpen", false);
-        editorSize = { (int) root.getProperty ("editorW", 1000), (int) root.getProperty ("editorH", 600) };
+        editorSize = { (int) root.getProperty ("editorW", 1200), (int) root.getProperty ("editorH", 600) };
         ab.readState (root);
         presets.readState (root);
         undoManager.clearUndoHistory();
