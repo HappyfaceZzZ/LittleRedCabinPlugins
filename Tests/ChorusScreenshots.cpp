@@ -37,6 +37,28 @@ namespace
     }
 
 
+
+    // The logo lockup exactly as the plugin header draws it (icon + three-line logotype),
+    // on a transparent background, for the README and other documents.
+    void saveLogoLockup (const juce::File& file, juce::Colour colour)
+    {
+        namespace lt = lrc::ui::logotype;
+        const float iconH = 240.0f, typeH = iconH * 0.78f, pad = 8.0f;
+        const float typeX = pad + iconH * 0.98f + iconH * 0.16f;
+        float typeW = 0.0f;
+        lt::build (typeH, lt::Style {}, &typeW);
+        juce::Image img (juce::Image::ARGB, (int) std::ceil (typeX + typeW + pad), (int) (iconH + 2 * pad), true);
+        {
+            juce::Graphics g (img);
+            lrc::ui::theme::drawBrandIcon (g, { pad, pad, iconH * 0.98f, iconH }, colour);
+            lt::draw (g, { typeX, pad + (iconH - typeH) * 0.5f }, typeH, lt::Style {}, colour);
+        }
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        juce::PNGImageFormat().writeImageToStream (img, out);
+        std::printf ("wrote %s\n", file.getFullPathName().toRawUTF8());
+    }
+
     // Sheet comparing logotype styles: hand-drawn icon + geometric three-line type.
     void saveLogoVariants (const juce::File& file)
     {
@@ -94,6 +116,8 @@ int main (int argc, char** argv)
     const juce::File outDir { juce::String (argc > 1 ? argv[1] : "screenshots") };
     outDir.createDirectory();
     saveLogoVariants (outDir.getChildFile ("logo_variants.png"));
+    saveLogoLockup (outDir.getChildFile ("logo.png"), lrc::ui::theme::textPrimary);
+    saveLogoLockup (outDir.getChildFile ("logo_dark.png"), lrc::ui::theme::background);
 
     ChorusAudioProcessor p (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("LRCChorusShots"));
     p.prepareToPlay (48000.0, 512);

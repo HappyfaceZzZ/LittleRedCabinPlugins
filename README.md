@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Shared/Resources/brand/source/White/Little-Red-Cabin-512-White.png">
-    <img alt="Little Red Cabin" src="Shared/Resources/brand/source/Black/Little-Red-Cabin-512.png" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo_dark.png">
+    <img alt="Little Red Cabin" src="docs/screenshots/logo.png" width="360">
   </picture>
 </p>
 
