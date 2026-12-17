@@ -8,7 +8,7 @@
 
 # L.U.P.P — Level, Unity & Precision Plugin
 
-![L.U.P.P](docs/images/lupp-hero.png)
+![L.U.P.P](docs/images/lupp-hero-2.png)
 
 Från **Little Red Cabin**. Ett referens- och A/B-plugin för mix och mastring. Lägg det sist på master-bussen, dra in referenslåtar och växla mellan din mix (A) och referensen (B) med matchad loudness. Det är en lupp för din mix.
 
@@ -16,7 +16,7 @@ Looken är varm och platt: en elfenbensvit kropp med mörkbruna skärmar, hårfi
 
 ## Sidor
 
-![Alla sidor](docs/images/lupp-overview.png)
+![Alla sidor](docs/images/lupp-overview-2.png)
 
 Analysytan har sju flikar. Bandisoleringen (dra i en frekvensgraf) fungerar på alla frekvenssidor, och A är alltid salviagrön och B terrakotta.
 

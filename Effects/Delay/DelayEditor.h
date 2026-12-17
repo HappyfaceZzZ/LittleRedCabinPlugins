@@ -16,6 +16,7 @@
 #include "../../Shared/UI/Controls.h"
 #include "../../Shared/UI/FocusBandStrip.h"
 #include "../../Shared/UI/EffectEditorBody.h"
+#include "../../Shared/UI/Motifs.h"
 
 namespace lrc::delay
 {
@@ -33,6 +34,7 @@ namespace lrc::delay
         void setBackAction (std::function<void()> f);
 
         void paint (juce::Graphics&) override;
+        void paintOverChildren (juce::Graphics&) override;
         void resized() override;
 
         // Access for tests and screenshots
@@ -70,6 +72,9 @@ namespace lrc::delay
         DisplayTabs tabs;
         bool filterShown = false;
         ui::SegmentedControl msControl;
+        ui::motifs::MotifEmblem emblem;
+        juce::Rectangle<int> plateArea;
+        int titleTextWidth = 0;   // EKO in the headline font, measured in resized()
         ui::ToggleSwitch active;
         ui::SegmentedControl modes;
         ui::IconButton algorithmLock { "Lock the algorithm when randomizing", ui::icons::Icon::lockOpen };
@@ -81,6 +86,5 @@ namespace lrc::delay
         bool advancedOpen = false, hasBack = false;
         juce::Rectangle<int> titleArea, syncLabel, freezeLabel, advancedArea;
         float freezeDividerX = 0.0f;
-        static constexpr int titleTextWidth = 110;
     };
 }

@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "ui/Logotype.h"
+#include "ui/Motifs.h"
 
 namespace lupp
 {
@@ -747,16 +748,38 @@ void LuppEditor::paint (juce::Graphics& g)
         const float lineX = typeX + typeW + gap;
         g.setColour (bodyLine);
         g.drawVerticalLine ((int) lineX, y - 16.0f, y + 16.0f);
-        g.setFont (juce::Font (juce::FontOptions().withTypeface (typeface (1)).withHeight (compact ? 20.0f : 22.0f)
-                                                  .withKerningFactor (compact ? 0.1f : 0.16f)));
+        // the lens emblem (as on the website's product cards) when there is room, then the name
+        float nameX = lineX + gap;
+        if (! compact)
+        {
+            motifs::luppEmblem (g, { nameX, y - 15.0f, 45.0f, 30.0f }, 3.5f);
+            nameX += 45.0f + 10.0f;
+        }
+        g.setFont (headline (compact ? 22.0f : 24.0f));
         g.setColour (ink);
-        g.drawText ("L.U.P.P.", juce::Rectangle<float> (lineX + gap, y - 14.0f, 120.0f, 28.0f), juce::Justification::centredLeft);
+        g.drawText ("L.U.P.P.", juce::Rectangle<float> (nameX, y - 14.0f, 120.0f, 29.0f), juce::Justification::centredLeft);
     }
 
     // Sidebar: same ivory, a hairline to the workspace and one above its anchor controls
     g.setColour (bodyLine);
     g.drawVerticalLine (sidebar.getRight(), (float) sidebar.getY(), (float) sidebar.getBottom());
     g.drawHorizontalLine (sidebarControls.getY(), (float) sidebar.getX() + 16.0f, (float) sidebar.getRight() - 16.0f);
+
+    // The empty sidebar below the references carries the lens motif, printed on the ivory
+    {
+        const auto free = juce::Rectangle<float> ((float) sidebar.getX(), (float) addButton.getBottom() + 12.0f,
+                                                  (float) sidebar.getWidth(), (float) sidebarControls.getY() - (float) addButton.getBottom() - 24.0f);
+        if (free.getHeight() > 150.0f)
+        {
+            const float s = juce::jmin (free.getWidth() * 0.62f / 230.0f, free.getHeight() * 0.8f / 230.0f, 1.0f);
+            const auto c = free.getCentre();
+            g.beginTransparencyLayer (0.9f);
+            motifs::lens (g, motifs::place (c.x, c.y, -24.0f, s), ref, ochre);
+            motifs::spray (g, c.x + 105.0f * s, c.y - 95.0f * s, 24.0f, 1.05f * s / 0.9f, ochre, ref, mix);
+            motifs::fleck (g, c.x - 112.0f * s, c.y + 80.0f * s, -128.0f, 0.75f * s / 0.9f, mix, true);
+            g.endTransparencyLayer();
+        }
+    }
 
     // Transport row: where the reference is, under a hairline
     g.drawHorizontalLine (statusBar.getY(), (float) statusBar.getX(), (float) statusBar.getRight());
@@ -808,7 +831,7 @@ void LuppEditor::resized()
         const bool compact = getWidth() < 1180;
         const int gap = compact ? 10 : 16;
         auto bar = topBar.reduced (compact ? 14 : 18, 15);
-        bar.removeFromLeft (compact ? 206 : 232);
+        bar.removeFromLeft (compact ? 206 : 284);
         topSeparators.push_back (bar.getX() - gap);
 
         helpButton.setBounds (bar.removeFromRight (34));

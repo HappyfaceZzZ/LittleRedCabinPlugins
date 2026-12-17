@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100">
+<path fill="#E9BF60" d="M42 15Q37 21 32 31Q27 41 21 45L29 45C27 50 22 56 17 61L26 60Q23 67 13 75C23 76 28 78 40 77C50 78 62 76 71 74Q63 69 58 60L66 61Q58 52 54 44L61 45C53 36 52 25 42 15Z"/>
+<path d="M42 30C40 44 44 60 42 81" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="42" cy="30" r="1.75" fill="#70472E"/>
+<circle cx="42" cy="81" r="1.75" fill="#70472E"/>
+<path d="M29 64Q30 71 42 73Q52 71 55 64" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="29" cy="64" r="1.75" fill="#70472E"/>
+<circle cx="55" cy="64" r="1.75" fill="#70472E"/>
+<path d="M31 49Q33 58 42 61Q51 57 53 49" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="31" cy="49" r="1.75" fill="#70472E"/>
+<circle cx="53" cy="49" r="1.75" fill="#70472E"/>
+<path d="M36 39Q37 46 42 48Q47 45 48 39" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="36" cy="39" r="1.75" fill="#70472E"/>
+<circle cx="48" cy="39" r="1.75" fill="#70472E"/>
+<path fill="#C09A50" d="M90 33.2Q86.3 37.64 82.6 45.04Q78.9 52.44 74.46 55.4L80.38 55.4C78.9 59.1 75.2 63.54 71.5 67.24L78.16 66.5Q75.94 71.68 68.54 77.6C75.94 78.34 79.64 79.82 88.52 79.08C95.92 79.82 104.8 78.34 111.46 76.86Q105.54 73.16 101.84 66.5L107.76 67.24Q101.84 60.58 98.88 54.66L104.06 55.4C98.14 48.74 97.4 40.6 90 33.2Z"/>
+<path d="M90 44.3C88.52 54.66 91.48 66.5 90 82.04" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="90" cy="44.3" r="1.75" fill="#70472E"/>
+<circle cx="90" cy="82.04" r="1.75" fill="#70472E"/>
+<path d="M80.38 69.46Q81.12 74.64 90 76.12Q97.4 74.64 99.62 69.46" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="80.38" cy="69.46" r="1.75" fill="#70472E"/>
+<circle cx="99.62" cy="69.46" r="1.75" fill="#70472E"/>
+<path d="M81.86 58.36Q83.34 65.02 90 67.24Q96.66 64.28 98.14 58.36" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="81.86" cy="58.36" r="1.75" fill="#70472E"/>
+<circle cx="98.14" cy="58.36" r="1.75" fill="#70472E"/>
+<path fill="#96763F" d="M124 50.4Q121.6 53.28 119.2 58.08Q116.8 62.88 113.92 64.8L117.76 64.8C116.8 67.2 114.4 70.08 112 72.48L116.32 72Q114.88 75.36 110.08 79.2C114.88 79.68 117.28 80.64 123.04 80.16C127.84 80.64 133.6 79.68 137.92 78.72Q134.08 76.32 131.68 72L135.52 72.48Q131.68 68.16 129.76 64.32L133.12 64.8C129.28 60.48 128.8 55.2 124 50.4Z"/>
+<path d="M124 57.6C123.04 64.32 124.96 72 124 82.08" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="124" cy="57.6" r="1.75" fill="#70472E"/>
+<circle cx="124" cy="82.08" r="1.75" fill="#70472E"/>
+<path d="M117.76 73.92Q118.24 77.28 124 78.24Q128.8 77.28 130.24 73.92" stroke="#70472E" fill="none" stroke-width="1.45" stroke-linecap="round"/>
+<circle cx="117.76" cy="73.92" r="1.75" fill="#70472E"/>
+<circle cx="130.24" cy="73.92" r="1.75" fill="#70472E"/>
+<path fill="#DF7959" d="M71 37Q64 22 79 15Q83 29 71 37Z"/>
+<path fill="#A1BD96" d="M77 32Q85 19 96 25Q92 35 77 32Z"/>
+</svg>

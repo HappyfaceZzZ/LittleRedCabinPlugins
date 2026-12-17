@@ -9,6 +9,17 @@ namespace lrc::delay
           visualizer (visuals, false),
           filterView (c, visuals),
           msControl (c, ids::msMode),
+          emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
+                   { motifs::ekoEmblem (g, r, tide, swell, 4.0f); },
+                   [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+                   {
+                       // breathes with the wet signal while audio runs
+                       const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                       idle = counter != last ? 0 : idle + 1;
+                       last = counter;
+                       if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                       return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+                   }),
           active (c, ids::bypass, theme::mustard, true),
           modes (c, ids::algorithm),
           division (c, ids::division, theme::mustard),
@@ -17,6 +28,7 @@ namespace lrc::delay
           band (c, theme::mustard)
     {
         addAndMakeVisible (band);
+        addAndMakeVisible (emblem);
         addAndMakeVisible (visualizer);
         addChildComponent (filterView);
         addAndMakeVisible (tabs);
@@ -216,8 +228,12 @@ namespace lrc::delay
         auto r = getLocalBounds();
         auto title = r.removeFromTop (60).reduced (24, 0);
         if (hasBack) back.setBounds (title.removeFromLeft (28).withSizeKeepingCentre (28, 32));
-        titleArea = title.removeFromLeft (200);
-        active.setBounds (titleArea.withTrimmedLeft (titleTextWidth + 8).removeFromLeft (46).withSizeKeepingCentre (46, 24));
+        // Emblem tile, EKO in the headline face, then the active switch
+        emblem.setBounds (title.removeFromLeft (51).withSizeKeepingCentre (51, 34));
+        title.removeFromLeft (12);
+        titleTextWidth = (int) std::ceil (theme::textWidth (theme::headline (27.0f), "EKO")) + 2;
+        titleArea = title.removeFromLeft (titleTextWidth + 12 + 44);
+        active.setBounds (titleArea.withTrimmedLeft (titleTextWidth + 12).removeFromLeft (44).withSizeKeepingCentre (44, 22));
         algorithmLock.setBounds (title.removeFromRight (34).withSizeKeepingCentre (34, 34));
         title.removeFromRight (36);
         freezeDividerX = (float) title.getRight() - 18.0f;
@@ -233,14 +249,18 @@ namespace lrc::delay
         visualizer.setBounds (display);
         filterView.setBounds (display);
         tabs.setBounds (display.getX() + 12, display.getY() + 9, 200, 24);
-        body.removeFromTop (8);
+        body.removeFromTop (10);
+        // The controls sit on a plate in the product colour (as on the website), the
+        // band strip and knobs inset on it
+        plateArea = body.withTrimmedBottom (6);
+        body = body.reduced (14, 0).withTrimmedTop (10);
         band.setBounds (body.removeFromTop (34));
 
         if (advancedOpen)
         {
             body.removeFromTop (6);
             advancedArea = body.removeFromTop (108);
-            auto row = advancedArea.reduced (14, 4).withTrimmedTop (12);   // room for the caption
+            auto row = advancedArea.reduced (2, 4).withTrimmedTop (12);   // room for the caption
             auto side = row.removeFromRight (172).reduced (0, 10);
             row.removeFromRight (8);
             const int w = row.getWidth() / (int) advancedKnobs.size();
@@ -268,10 +288,29 @@ namespace lrc::delay
     {
         g.fillAll (theme::background);
 
+        // Product plate: mustard-tinted, with the Eko trees printed into its corner
+        {
+            const auto plate = plateArea.toFloat();
+            g.setColour (theme::background.interpolatedWith (theme::mustard, 0.30f));
+            g.fillRoundedRectangle (plate, theme::cardRadius);
+            juce::Graphics::ScopedSaveState save (g);
+            juce::Path clip;
+            clip.addRoundedRectangle (plate, theme::cardRadius);
+            g.reduceClipRegion (clip);
+            // printed faintly and standing on the plate's bottom edge, the last echo
+            // running off the side, so labels stay easy to read
+            constexpr float scale = 1.7f;
+            g.beginTransparencyLayer (0.30f);
+            motifs::ekoTrees (g, juce::AffineTransform::scale (scale).translated (plate.getRight() - scale * 118.0f,
+                                                                                  plate.getBottom() - scale * 77.0f),
+                              theme::mustard.darker (0.25f), theme::background);
+            g.endTransparencyLayer();
+        }
+
         // Title: EKO + active switch, thin dividers like the header
         g.setColour (theme::textPrimary);
-        g.setFont (theme::caps (22.0f, 0.2f));
-        g.drawText ("EKO", titleArea.withWidth (titleTextWidth), juce::Justification::centredLeft, false);
+        g.setFont (theme::headline (27.0f));
+        g.drawText ("EKO", titleArea.withWidth (titleTextWidth).translated (0, 1), juce::Justification::centredLeft, false);
         g.setColour (theme::divider);
         const float y0 = 18.0f, y1 = 42.0f;
         g.fillRect ((float) titleArea.getRight() + 8.0f, y0, 1.0f, y1 - y0);
@@ -285,7 +324,7 @@ namespace lrc::delay
 
         if (advancedOpen)
         {
-            g.setColour (theme::hairline);
+            g.setColour (theme::background.interpolatedWith (theme::mustard, 0.6f));
             g.fillRect ((float) advancedArea.getX() + 24.0f, (float) advancedArea.getBottom() + 2.0f,
                         (float) advancedArea.getWidth() - 48.0f, 1.0f);
             g.setColour (theme::textSecondary);
@@ -295,5 +334,12 @@ namespace lrc::delay
             g.setFont (theme::caps (11.0f, 0.16f));
             g.drawText ("SYNC", syncLabel, juce::Justification::centredLeft, false);
         }
+    }
+
+    // Leaves resting on the display's corner, as on the website
+    void DelayEditor::paintOverChildren (juce::Graphics& g)
+    {
+        const auto v = visualizer.getBounds().toFloat();
+        motifs::spray (g, v.getRight() - 18.0f, v.getY() + 8.0f, 32.0f, 0.62f, theme::mustard, theme::terracotta, theme::sage);
     }
 }

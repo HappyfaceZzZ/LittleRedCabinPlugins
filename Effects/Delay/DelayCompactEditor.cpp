@@ -10,8 +10,20 @@ namespace lrc::delay
           active (c, ids::bypass, theme::mustard, true),
           time (c, ids::time, theme::mustard),
           division (c, ids::division, theme::mustard),
-          mix (c, ids::mix, theme::mustard)
+          mix (c, ids::mix, theme::mustard),
+          emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
+                   { motifs::ekoEmblem (g, r, tide, swell, 3.0f); },
+                   [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+                   {
+                       // breathes with the wet signal while audio runs
+                       const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                       idle = counter != last ? 0 : idle + 1;
+                       last = counter;
+                       if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                       return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+                   })
     {
+        addAndMakeVisible (emblem);
         addAndMakeVisible (visualizer);
         addAndMakeVisible (active);
         addAndMakeVisible (time);
@@ -67,10 +79,13 @@ namespace lrc::delay
         handleArea = header.removeFromLeft (18);
         header.removeFromLeft (8);
         active.setBounds (header.removeFromRight (40).withSizeKeepingCentre (40, 20));
+        emblem.setBounds (header.removeFromLeft (36).withSizeKeepingCentre (36, 24));
+        header.removeFromLeft (9);
         titleArea = header;
 
         visualizer.setBounds (r.removeFromTop (82).reduced (6, 0));
         r.removeFromTop (10);
+        plateArea = r.withTrimmedBottom (17).reduced (6, 0);
         time.setBounds (r.removeFromTop (138).reduced (34, 0));
         division.setBounds (time.getBounds());
         auto bottom = r.removeFromTop (70).reduced (12, 0);
@@ -88,10 +103,14 @@ namespace lrc::delay
         g.setColour (theme::espresso);
         g.drawRoundedRectangle (card, theme::cardRadius, 1.0f);
 
+        // Mustard plate behind the controls, as in the expanded editor
+        g.setColour (theme::background.interpolatedWith (theme::mustard, 0.30f));
+        g.fillRoundedRectangle (plateArea.toFloat(), theme::radius + 1.0f);
+
         icons::draw (g, icons::Icon::grip, handleArea.toFloat().withSizeKeepingCentre (16.0f, 16.0f), theme::textPrimary);
         g.setColour (theme::textPrimary);
-        g.setFont (theme::caps (13.5f, 0.2f));
-        g.drawText ("EKO", titleArea, juce::Justification::centredLeft, false);
+        g.setFont (theme::headline (19.0f));
+        g.drawText ("EKO", titleArea.translated (0, 1), juce::Justification::centredLeft, false);
 
         // Algorithm indicator: a small outlined key; click to cycle
         g.setColour (theme::textPrimary.withAlpha (0.55f));

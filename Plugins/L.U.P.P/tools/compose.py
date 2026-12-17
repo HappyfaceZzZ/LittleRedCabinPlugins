@@ -10,9 +10,9 @@ os.makedirs(OUT, exist_ok=True)
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "fonts")
 
 # Little Red Cabin palette (matches Source/ui/Theme.h)
-SAGE = (161, 198, 161)       # A
-CORAL = (238, 132, 104)      # B / accent
-OCHRE = (234, 195, 100)
+SAGE = (161, 189, 150)       # A
+CORAL = (223, 121, 89)      # B / accent
+OCHRE = (233, 191, 96)
 INK = (56, 35, 28)
 INK_DIM = (125, 102, 86)
 BODY = (247, 239, 223)

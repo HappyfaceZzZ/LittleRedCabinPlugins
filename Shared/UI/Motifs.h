@@ -125,6 +125,63 @@ namespace lrc::ui::motifs
         fleck (g, 60.0f, 29.0f, -56.0f + sway, 0.24f, theme::sage, false, t);
     }
 
+    // Eko: a spruce and its echoes (the chosen artwork, Shared/Resources/brand/source/Eko).
+    // One tree in local units (base centre at 0,0, about 58 wide and 62 tall), copied
+    // smaller and fainter to the right. Ink lines stay full strength, as in the print.
+    // `lineScale` keeps the ink as thick as on the big tree when a copy is drawn smaller
+    // (1 / its scale), as in the print.
+    inline void spruce (juce::Graphics& g, const juce::AffineTransform& t, juce::Colour plate, float lineScale = 1.0f)
+    {
+        const float w = 1.45f * lineScale, r = 1.75f * lineScale;
+        paint (g, "M0 -62Q-5 -56 -10 -46Q-15 -36 -21 -32L-13 -32C-15 -27 -20 -21 -25 -16L-16 -17Q-19 -10 -29 -2"
+                  "C-19 -1 -14 1 -2 0C8 1 20 -1 29 -3Q21 -8 16 -17L24 -16Q16 -25 12 -33L19 -32C11 -41 10 -52 0 -62Z", plate, t);
+        ink (g, "M0 -47C-2 -33 2 -17 0 4", w, t);
+        ink (g, "M-13 -13Q-12 -6 0 -4Q10 -6 13 -13", w, t);
+        ink (g, "M-11 -28Q-9 -19 0 -16Q9 -20 11 -28", w, t);
+        ink (g, "M-6 -38Q-5 -31 0 -29Q5 -32 6 -38", w, t);
+        for (auto [x, y] : { std::pair { 0.0f, -47.0f }, { 0.0f, 4.0f }, { -13.0f, -13.0f }, { 13.0f, -13.0f },
+                             { -11.0f, -28.0f }, { 11.0f, -28.0f }, { -6.0f, -38.0f }, { 6.0f, -38.0f } })
+            dot (g, x, y, r, t);
+    }
+
+    // The three trees of the emblem in its 150 x 100 units: the source and two echoes,
+    // each smaller and faded toward the dark tile. `tide` / `swell` sway the echoes a
+    // little (a wider swing for the farther ones) and bring the faint ones up with the sound.
+    inline void ekoTrees (juce::Graphics& g, const juce::AffineTransform& t, juce::Colour plate,
+                          juce::Colour fadeTo, float tide = 0.0f, float swell = 0.0f)
+    {
+        struct Copy { float x, y, scale, fade; };
+        const Copy copies[] = { { 124.0f, 80.16f, 0.48f, 0.46f }, { 90.0f, 79.08f, 0.74f, 0.23f }, { 42.0f, 77.0f, 1.0f, 0.0f } };
+        for (int k = 0; k < 3; ++k)
+        {
+            const auto& c = copies[k];
+            const float far = (float) (2 - k);   // 2, 1, 0
+            const float sway = 1.6f * far * tide * swell;
+            const float fade = c.fade * (1.0f - 0.35f * swell * (0.5f + 0.5f * tide));
+            spruce (g, place (c.x, c.y, sway, c.scale, t), plate.interpolatedWith (fadeTo, fade), 1.0f / c.scale);
+        }
+    }
+
+    // The Eko emblem: the trees on a dark tile (150 x 100 units), two leaves in the air
+    inline void ekoEmblem (juce::Graphics& g, juce::Rectangle<float> r, float tide = 0.0f, float swell = 0.0f,
+                           float cornerRadius = 4.0f)
+    {
+        const float s = juce::jmin (r.getWidth() / 150.0f, r.getHeight() / 100.0f);
+        const auto tile = juce::Rectangle<float> (150.0f * s, 100.0f * s).withCentre (r.getCentre());
+        g.setColour (theme::display);
+        g.fillRoundedRectangle (tile, cornerRadius);
+
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion (tile.getSmallestIntegerContainer());
+        const auto t = juce::AffineTransform::scale (s).translated (tile.getX(), tile.getY());
+        ekoTrees (g, t, theme::mustard, theme::display, tide, swell);
+        const float sway = 4.0f * tide * swell;
+        const auto leafA = juce::AffineTransform::rotation (juce::degreesToRadians (sway), 75.0f, 30.0f).followedBy (t);
+        const auto leafB = juce::AffineTransform::rotation (juce::degreesToRadians (-sway), 84.0f, 28.0f).followedBy (t);
+        paint (g, "M71 37Q64 22 79 15Q83 29 71 37Z", theme::terracotta, leafA);
+        paint (g, "M77 32Q85 19 96 25Q92 35 77 32Z", theme::sage, leafB);
+    }
+
     // An emblem tile as a component. It breathes while `activity` (0..1, read on the
     // message thread, e.g. mix while audio runs) is above zero, at about 30 fps, and
     // is still otherwise (no repaints when nothing moves).

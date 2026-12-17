@@ -70,7 +70,8 @@ juce_add_binary_data(LuppFonts
         Resources/fonts/Inter-Medium.otf
         Resources/fonts/Inter-SemiBold.otf
         Resources/fonts/JetBrainsMono-Regular.ttf
-        Resources/fonts/JetBrainsMono-Bold.ttf)
+        Resources/fonts/JetBrainsMono-Bold.ttf
+        Resources/fonts/DMSans-Bold.ttf)
 set_target_properties(LuppFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Little Red Cabin brand: the hand-drawn cabin icon (black on transparent, tinted when drawn)

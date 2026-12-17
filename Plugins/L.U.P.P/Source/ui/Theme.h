@@ -31,10 +31,10 @@ namespace lupp::theme
     inline const juce::Colour inkDim     { 0xff7d6656 };
 
     // --- Signal colours ----------------------------------------------------------------
-    inline const juce::Colour mix        { 0xffa1c6a1 };   // A  sage
-    inline const juce::Colour ref        { 0xffee8468 };   // B  terracotta coral (also the brand colour)
+    inline const juce::Colour mix        { 0xffa1bd96 };   // A  sage (website palette)
+    inline const juce::Colour ref        { 0xffdf7959 };   // B  terracotta coral (also the brand colour)
     inline const juce::Colour accent     { 0xffee8468 };
-    inline const juce::Colour ochre      { 0xffeac364 };
+    inline const juce::Colour ochre      { 0xffe9bf60 };
     inline const juce::Colour lavender   { 0xffb7a6da };
     inline const juce::Colour sky        { 0xff8fb8d4 };
     inline const juce::Colour good       { 0xffa1c6a1 };
@@ -56,8 +56,15 @@ namespace lupp::theme
             juce::Typeface::createSystemTypefaceFor (LuppFonts::JetBrainsMonoRegular_ttf, (size_t) LuppFonts::JetBrainsMonoRegular_ttfSize),
             juce::Typeface::createSystemTypefaceFor (LuppFonts::JetBrainsMonoBold_ttf, (size_t) LuppFonts::JetBrainsMonoBold_ttfSize),
             juce::Typeface::createSystemTypefaceFor (LuppFonts::InterMedium_otf, (size_t) LuppFonts::InterMedium_otfSize),
+            juce::Typeface::createSystemTypefaceFor (LuppFonts::DMSansBold_ttf, (size_t) LuppFonts::DMSansBold_ttfSize),
         };
-        return faces[juce::jlimit (0, 4, which)];
+        return faces[juce::jlimit (0, 5, which)];
+    }
+
+    // The product name: DM Sans Bold, as on the Little Red Cabin website
+    inline juce::Font headline (float size, float tracking = 0.0f)
+    {
+        return juce::Font (juce::FontOptions().withTypeface (typeface (5)).withHeight (size).withKerningFactor (tracking));
     }
 
     inline juce::Font font (float size, bool bold = false)

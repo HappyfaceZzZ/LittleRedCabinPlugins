@@ -15,19 +15,19 @@ Ett delay med tre algoritmer som skiljer sig i själva ljudbehandlingen: **Tape*
 förinställningar, A/B, ångra/gör om och smart slumpning. Version 1.1 lägger till **Lo-Fi** och
 **Shift** i loopen, ett **M/S**-läge och en **filtervy** där du drar i loopens filter.
 
-![Eko](../../docs/screenshots/eko_tape.png)
+![Eko](../../docs/screenshots/eko-tape.png)
 
 | Digital, ping-pong | Diffuse | Avancerat läge |
 |---|---|---|
-| ![Digital](../../docs/screenshots/eko_digital.png) | ![Diffuse](../../docs/screenshots/eko_diffuse.png) | ![Avancerat](../../docs/screenshots/eko_advanced.png) |
+| ![Digital](../../docs/screenshots/eko-digital.png) | ![Diffuse](../../docs/screenshots/eko-diffuse.png) | ![Avancerat](../../docs/screenshots/eko-advanced.png) |
 
 | Fokusband | Freeze | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/eko_band.png) | ![Freeze](../../docs/screenshots/eko_frozen.png) | ![Kompakt](../../docs/screenshots/eko_compact.png) |
+| ![Band](../../docs/screenshots/eko-band.png) | ![Freeze](../../docs/screenshots/eko-frozen.png) | ![Kompakt](../../docs/screenshots/eko-compact.png) |
 
 | Filtervyn (1.1) | Shimmer: Shift +12 och M/S (1.1) |
 |---|---|
-| ![Filter](../../docs/screenshots/eko_filter.png) | ![Shimmer](../../docs/screenshots/eko_shimmer.png) |
+| ![Filter](../../docs/screenshots/eko-filter.png) | ![Shimmer](../../docs/screenshots/eko-shimmer.png) |
 
 ## Bygga
 
@@ -194,6 +194,15 @@ Experimental), med regler som håller resultatet användbart (hög feedback ger 
 lägre feedback, mycket Drive lägre feedback) och en nivåregel. Sync, Division och Freeze slumpas
 aldrig. Shift slumpas bara i Dreamy (oktav upp) och Experimental, och då bara till oktaver,
 kvinter och kvarter. Lo-Fi finns i Vintage och Experimental, M/S Side i Wide och Experimental.
+
+## Utseende
+
+Eko följer webbplatsens stil, som Krusning: en symbol med tre granar där varje gran är mindre
+och blekare än den förra, som ett eko i skogen. Den är ett linosnitt med senapsgula plattor och
+tuschlinjer som slutar i prickar. Symbolen andas med ljudet: ekona svajar lite och blir starkare
+när ljud passerar. Rubriken är satt i DM Sans och kontrollerna ligger på en senapsgul platta med
+träden svagt tryckta i hörnet. Originalritningen finns i
+`Shared/Resources/brand/source/Eko/`, och koden i `Shared/UI/Motifs.h` (`ekoTrees`, `ekoEmblem`).
 
 ## Visualisering
 
