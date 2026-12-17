@@ -10,8 +10,20 @@ namespace lrc::chorus
           active (c, ids::bypass, theme::sage, true),
           modes (c, ids::algorithm),
           sync (c, ids::sync, theme::sage),
-          band (c, theme::sage)
+          band (c, theme::sage),
+          emblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
+                   { motifs::krusningEmblem (g, r, tide, swell, 4.0f); },
+                   [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+                   {
+                       // breathes with the wet signal while audio runs
+                       const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                       idle = counter != last ? 0 : idle + 1;
+                       last = counter;
+                       if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                       return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+                   })
     {
+        addAndMakeVisible (emblem);
         addAndMakeVisible (band);
         addAndMakeVisible (visualizer);
         addAndMakeVisible (active);
@@ -107,27 +119,40 @@ namespace lrc::chorus
         auto r = getLocalBounds();
         auto title = r.removeFromTop (60).reduced (24, 0);
         if (hasBack) back.setBounds (title.removeFromLeft (28).withSizeKeepingCentre (28, 32));
-        titleArea = title.removeFromLeft (230);
-        active.setBounds (titleArea.withTrimmedLeft (144).removeFromLeft (46).withSizeKeepingCentre (46, 24));
+        // Emblem tile, KRUSNING in the headline face, then the active switch
+        emblem.setBounds (title.removeFromLeft (51).withSizeKeepingCentre (51, 34));
+        title.removeFromLeft (12);
+        titleTextWidth = (int) std::ceil (theme::textWidth (theme::headline (27.0f), "KRUSNING")) + 2;
+        titleArea = title.removeFromLeft (titleTextWidth + 12 + 44);
+        active.setBounds (titleArea.withTrimmedLeft (titleTextWidth + 12).removeFromLeft (44).withSizeKeepingCentre (44, 22));
         algorithmLock.setBounds (title.removeFromRight (34).withSizeKeepingCentre (34, 34));
-        modes.setBounds (juce::Rectangle<int> (0, 0, 3 * 168 + 2 * 18, 34).withCentre ({ getWidth() / 2, title.getCentreY() }));
+        {
+            // mode keys centred in the room between the title and the lock
+            auto room = title.withTrimmedLeft (20).withTrimmedRight (28);
+            const int w = juce::jmin (3 * 160 + 2 * 14, room.getWidth());
+            modes.setBounds (room.withSizeKeepingCentre (w, 34));
+        }
 
         r.removeFromTop (6);
         auto body = r.reduced (20, 0);
         const int vizHeight = advancedOpen ? 76 : 186;
         visualizer.setBounds (body.removeFromTop (vizHeight));
-        body.removeFromTop (8);
+        body.removeFromTop (10);
+        // The controls sit on a tinted plate in the product colour (like the website's
+        // colour plates), the band strip and knobs inset on it
+        plateArea = body.withTrimmedBottom (6);
+        body = body.reduced (14, 0).withTrimmedTop (10);
         band.setBounds (body.removeFromTop (34));
 
         if (advancedOpen)
         {
             body.removeFromTop (6);
             advancedArea = body.removeFromTop (108);
-            auto row = advancedArea.reduced (24, 4).withTrimmedTop (12);   // room for the caption
-            const int syncW = 110;
+            auto row = advancedArea.reduced (2, 4).withTrimmedTop (12);   // room for the caption
+            const int syncW = 96;
             auto syncArea = row.removeFromRight (syncW);
             const int w = row.getWidth() / (int) advancedKnobs.size();
-            for (auto& k : advancedKnobs) k->setBounds (row.removeFromLeft (w).reduced (8, 0));
+            for (auto& k : advancedKnobs) k->setBounds (row.removeFromLeft (w).reduced (2, 0));
             syncLabel = syncArea.removeFromBottom (24);
             sync.setBounds (syncArea.withSizeKeepingCentre (52, 24).translated (0, -6));
         }
@@ -146,10 +171,26 @@ namespace lrc::chorus
     {
         g.fillAll (theme::background);
 
-        // Title: CHORUS + active switch, thin dividers like the header
+        // Product plate: sage-tinted, with a large Krusning pool printed into its corner
+        {
+            const auto plate = plateArea.toFloat();
+            g.setColour (theme::background.interpolatedWith (theme::sage, 0.30f));
+            g.fillRoundedRectangle (plate, theme::cardRadius);
+            juce::Graphics::ScopedSaveState save (g);
+            juce::Path clip;
+            clip.addRoundedRectangle (plate, theme::cardRadius);
+            g.reduceClipRegion (clip);
+            // printed faintly, half off the plate, so labels stay easy to read
+            g.beginTransparencyLayer (0.30f);
+            motifs::pool (g, motifs::place (plate.getRight() - 10.0f, plate.getBottom() + 22.0f, -8.0f, 0.95f),
+                          theme::sage.darker (0.2f), theme::mustard, theme::terracotta);
+            g.endTransparencyLayer();
+        }
+
+        // Title: KRUSNING + active switch, thin dividers like the header
         g.setColour (theme::textPrimary);
-        g.setFont (theme::caps (24.0f, 0.24f));
-        g.drawText ("CHORUS", titleArea.withWidth (140), juce::Justification::centredLeft, false);
+        g.setFont (theme::headline (27.0f));
+        g.drawText ("KRUSNING", titleArea.withWidth (titleTextWidth).translated (0, 1), juce::Justification::centredLeft, false);
         g.setColour (theme::divider);
         const float y0 = 18.0f, y1 = 42.0f;
         g.fillRect ((float) titleArea.getRight() + 8.0f, y0, 1.0f, y1 - y0);
@@ -158,7 +199,7 @@ namespace lrc::chorus
 
         if (advancedOpen)
         {
-            g.setColour (theme::hairline);
+            g.setColour (theme::background.interpolatedWith (theme::sage, 0.55f));
             g.fillRect ((float) advancedArea.getX() + 24.0f, (float) advancedArea.getBottom() + 2.0f,
                         (float) advancedArea.getWidth() - 48.0f, 1.0f);
             g.setColour (theme::textSecondary);
@@ -168,5 +209,12 @@ namespace lrc::chorus
             g.setFont (theme::caps (11.0f, 0.16f));
             g.drawText ("SYNC", syncLabel, juce::Justification::centred, false);
         }
+    }
+
+    // Leaves resting on the display's corner, as on the website
+    void ChorusEditor::paintOverChildren (juce::Graphics& g)
+    {
+        const auto v = visualizer.getBounds().toFloat();
+        motifs::spray (g, v.getRight() - 18.0f, v.getY() + 8.0f, 32.0f, 0.62f, theme::mustard, theme::terracotta, theme::sage);
     }
 }

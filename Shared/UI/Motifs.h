@@ -1,0 +1,163 @@
+#pragma once
+
+// Little Red Cabin product motifs, in the style of the website: flat colour plates
+// with irregular edges and ink lines that end in a dot, like a small relief print,
+// plus loose leaf "flecks" in sage, coral and gold.
+//
+// Shapes are kept as SVG path data (the same geometry as the website artwork) and
+// drawn with transforms, so they are sharp at any size. MotifEmblem is the one
+// component: an emblem that breathes slowly while sound passes through the effect.
+
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "Theme.h"
+#include <map>
+
+namespace lrc::ui::motifs
+{
+    // Parsed once per shape (message thread only)
+    inline const juce::Path& shape (const char* svgPathData)
+    {
+        static std::map<const char*, juce::Path> cache;
+        auto it = cache.find (svgPathData);
+        if (it == cache.end())
+            it = cache.emplace (svgPathData, juce::Drawable::parseSVGPath (svgPathData)).first;
+        return it->second;
+    }
+
+    // SVG "translate(x y) rotate(a) scale(s)" as an AffineTransform, applied inside `parent`
+    inline juce::AffineTransform place (float x, float y, float degrees, float scale,
+                                        const juce::AffineTransform& parent = {})
+    {
+        return juce::AffineTransform::scale (scale)
+                   .rotated (juce::degreesToRadians (degrees))
+                   .translated (x, y)
+                   .followedBy (parent);
+    }
+
+    inline void paint (juce::Graphics& g, const char* d, juce::Colour c, const juce::AffineTransform& t)
+    {
+        g.setColour (c);
+        g.fillPath (shape (d), t);
+    }
+
+    // An ink line (round caps); the width scales with the transform like an SVG stroke
+    inline void ink (juce::Graphics& g, const char* d, float width, const juce::AffineTransform& t,
+                     juce::Colour c = theme::motifInk)
+    {
+        juce::Path p (shape (d));
+        p.applyTransform (t);
+        const float scale = std::sqrt (std::abs (t.getDeterminant()));
+        g.setColour (c);
+        g.strokePath (p, juce::PathStrokeType (width * scale, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+    inline void dot (juce::Graphics& g, float x, float y, float r, const juce::AffineTransform& t,
+                     juce::Colour c = theme::motifInk)
+    {
+        juce::Path p;
+        p.addEllipse (x - r, y - r, 2.0f * r, 2.0f * r);
+        g.setColour (c);
+        g.fillPath (p, t);
+    }
+
+    // One leaf; with `vein`, an ink vein ending in a dot
+    inline void fleck (juce::Graphics& g, float x, float y, float degrees, float scale, juce::Colour c,
+                       bool vein = false, const juce::AffineTransform& parent = {})
+    {
+        const auto t = place (x, y, degrees, scale, parent);
+        paint (g, "M0 0C-10 -6 -23 -27 -4 -49C9 -42 22 -21 0 0Z", c, t);
+        if (vein)
+        {
+            ink (g, "M0 -3Q-3 -18 -3 -33", 1.8f, t);
+            dot (g, -3.0f, -34.0f, 2.4f, t);
+        }
+    }
+
+    // Three leaves fanning out from one point
+    inline void spray (juce::Graphics& g, float x, float y, float degrees, float scale,
+                       juce::Colour c1, juce::Colour c2, juce::Colour c3, const juce::AffineTransform& parent = {})
+    {
+        const auto t = place (x, y, degrees, scale, parent);
+        fleck (g, -11.0f, 1.0f, -51.0f, 0.76f, c1, false, t);
+        fleck (g, 1.0f, -8.0f, 5.0f, 1.04f, c2, true, t);
+        fleck (g, 12.0f, -2.0f, 55.0f, 0.63f, c3, false, t);
+    }
+
+    // Krusning: nested colour pools with ink ripples (about 350 x 150 units around 0,0).
+    // `tide` (-1..1) and `swell` (0..1) make it breathe with the sound, as on the website.
+    inline void pool (juce::Graphics& g, const juce::AffineTransform& t, juce::Colour c1, juce::Colour c2, juce::Colour c3,
+                      float tide = 0.0f, float swell = 0.0f)
+    {
+        const auto breathe = juce::AffineTransform::scale (1.0f + 0.026f * tide * swell, 1.0f + 0.075f * tide * swell)
+                                 .followedBy (t);
+        paint (g, "M-174 4C-176 -39 -92 -74 -20 -74C55 -74 155 -61 170 -9C186 45 93 71 27 75C-52 82 -168 61 -174 4Z", c1, breathe);
+        paint (g, "M-138 1C-135 -38 -57 -60 8 -58C73 -55 142 -47 145 -5C148 31 89 53 4 57C-78 61 -142 35 -138 1Z", c2, breathe);
+        paint (g, "M-96 5C-104 -24 -50 -42 9 -41C55 -40 109 -28 107 -3C105 21 59 40 4 38C-54 36 -90 25 -96 5Z", c3, breathe);
+        paint (g, "M-67 4C-66 -14 -31 -26 6 -26C48 -25 79 -16 74 1C67 21 7 28 -30 20C-52 16 -66 12 -67 4Z", c1, breathe);
+        paint (g, "M-27 4C-26 -6 -7 -12 7 -11Q42 -9 36 2C25 13 -25 12 -27 4Z", theme::motifInk, breathe);
+        ink (g, "M-155 14C-177 -30 -91 -62 -35 -64C34 -67 140 -59 157 -13C167 16 127 40 88 51", 2.15f, breathe);
+        ink (g, "M-148 23C-110 65 -9 69 60 58", 2.5f, breathe);
+        ink (g, "M-96 -32C-48 -57 72 -55 111 -27C146 -3 111 33 46 43C-2 51 -107 44 -117 9Q-125 -9 -106 -23", 2.05f, breathe);
+        ink (g, "M-79 9C-93 -21 -16 -37 36 -30C81 -23 107 -3 72 16C44 34 -43 34 -71 15", 2.1f, breathe);
+        dot (g, -155.0f, 14.0f, 3.8f, breathe);
+        dot (g, 88.0f, 51.0f, 3.3f, breathe);
+        dot (g, -96.0f, -32.0f, 3.6f, breathe);
+        dot (g, 60.0f, 58.0f, 3.4f, breathe);
+    }
+
+    // The product emblem: the motif on a dark tile (150 x 100 units, like the website's
+    // plugin cards), fitted into `r`.
+    inline void krusningEmblem (juce::Graphics& g, juce::Rectangle<float> r, float tide = 0.0f, float swell = 0.0f,
+                                float cornerRadius = 4.0f)
+    {
+        const float s = juce::jmin (r.getWidth() / 150.0f, r.getHeight() / 100.0f);
+        const auto tile = juce::Rectangle<float> (150.0f * s, 100.0f * s).withCentre (r.getCentre());
+        g.setColour (theme::display);
+        g.fillRoundedRectangle (tile, cornerRadius);
+
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion (tile.getSmallestIntegerContainer());
+        const auto t = juce::AffineTransform::scale (s).translated (tile.getX(), tile.getY());
+        pool (g, place (74.0f, 58.0f, -6.0f, 0.36f, t), theme::sage, theme::mustard, theme::terracotta, tide, swell);
+        const float sway = 4.0f * tide * swell;   // the leaves sway a little with the sound
+        fleck (g, 71.0f, 28.0f, -27.0f + sway, 0.37f, theme::mustard, false, t);
+        fleck (g, 79.0f, 24.0f, 28.0f - sway, 0.26f, theme::terracotta, false, t);
+        fleck (g, 60.0f, 29.0f, -56.0f + sway, 0.24f, theme::sage, false, t);
+    }
+
+    // An emblem tile as a component. It breathes while `activity` (0..1, read on the
+    // message thread, e.g. mix while audio runs) is above zero, at about 30 fps, and
+    // is still otherwise (no repaints when nothing moves).
+    class MotifEmblem : public juce::Component, private juce::Timer
+    {
+    public:
+        using Painter = std::function<void (juce::Graphics&, juce::Rectangle<float>, float tide, float swell)>;
+
+        MotifEmblem (Painter p, std::function<float()> activitySource)
+            : painter (std::move (p)), activity (std::move (activitySource))
+        {
+            setInterceptsMouseClicks (false, false);
+            startTimerHz (30);
+        }
+
+        void paint (juce::Graphics& g) override { painter (g, getLocalBounds().toFloat(), std::sin (phase), swell); }
+
+    private:
+        void timerCallback() override
+        {
+            const float dt = 1.0f / 30.0f;
+            const float target = juce::jlimit (0.0f, 1.0f, activity ? activity() : 0.0f);
+            // gentle attack, longer tail (as on the website)
+            const float tau = target > swell ? 0.25f : 0.8f;
+            const float before = swell;
+            swell += (target - swell) * (1.0f - std::exp (-dt / tau));
+            if (swell < 1.0e-3f && target <= 0.0f) swell = 0.0f;
+            if (swell > 0.0f) phase += dt * 0.85f * juce::MathConstants<float>::twoPi / 3.0f;
+            if (swell > 0.0f || before > 0.0f) repaint();
+        }
+
+        Painter painter;
+        std::function<float()> activity;
+        float phase = 0.0f, swell = 0.0f;
+    };
+}

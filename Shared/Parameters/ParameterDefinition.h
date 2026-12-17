@@ -20,7 +20,7 @@ namespace lrc::params
 {
     enum class Scale { linear, logarithmic };
 
-    enum class Unit { none, hertz, percent, milliseconds, decibels, degrees, choice, toggle };
+    enum class Unit { none, hertz, percent, milliseconds, decibels, degrees, choice, toggle, semitones };
 
     struct ParameterDefinition
     {
@@ -92,6 +92,10 @@ namespace lrc::params
                 case Unit::degrees:
                     std::snprintf (buf, sizeof (buf), "%.0f", v);
                     return std::string (buf) + (withUnit ? " deg" : "");
+                case Unit::semitones:
+                    if (std::abs (v) < 0.05f) return withUnit ? "0 st" : "0";
+                    std::snprintf (buf, sizeof (buf), "%+.0f", v);
+                    return std::string (buf) + (withUnit ? " st" : "");
                 case Unit::choice:
                 {
                     const auto i = (size_t) std::clamp ((int) v, 0, (int) choices.size() - 1);

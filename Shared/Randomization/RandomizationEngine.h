@@ -49,9 +49,10 @@ namespace lrc::random
 
                 dsp::Random rng (options.seed ^ dsp::hashString (def.id.c_str()));
 
-                if (def.isChoice() || def.isToggle())
+                if (def.isChoice() || def.isToggle() || ! c->choices.empty())
                 {
-                    // A discrete value changes with probability = intensity.
+                    // A discrete value (or a numeric one limited to listed values, e.g.
+                    // musical intervals) changes with probability = intensity.
                     const float roll = rng.nextFloat();
                     const int pick = pickChoice (*c, rng);
                     if (pick >= 0 && roll < intensity) out[(size_t) i] = def.clamp ((float) pick);

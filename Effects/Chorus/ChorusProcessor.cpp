@@ -56,7 +56,6 @@ namespace lrc::chorus
         constexpr int controlInterval = 16;     // samples between control-rate updates
         constexpr float minDelayMs = 0.35f;     // closest a voice may get to "now"
         constexpr float maxLineMs = 80.0f;      // 40 ms * 1.24 * drift + excursion + margin
-        constexpr float wetInputLimit = 16.0f;  // +24 dBFS
 
         float depthCurve (float depth01) noexcept
         {
@@ -82,7 +81,7 @@ namespace lrc::chorus
         }
     }
 
-    const EffectDescriptor ChorusProcessor::descriptor { "lrc.chorus", "Chorus", 1 };
+    const EffectDescriptor ChorusProcessor::descriptor { "lrc.chorus", "Krusning", 1 };
 
     // ---------------------------------------------------------------------------------
     // Per-block targets shared by all engines
@@ -358,15 +357,7 @@ namespace lrc::chorus
         for (int i = 0; i < numAlgorithms; ++i)
             engines[(size_t) i]->prepare (sampleRate, driftSeed + (std::uint64_t) i * 7919u);
         algorithmFade.prepare (sampleRate, 40.0f);
-        bypassFade.prepare (sampleRate, 20.0f);
-        mixSmoother.prepare (sampleRate, 40.0f);
-        outputSmoother.prepare (sampleRate, 40.0f);
-        focusBand.prepare (sampleRate);
-        autoGain.prepare (sampleRate);
-        bandFade.prepare (sampleRate, 30.0f);
-        soloFade.prepare (sampleRate, 20.0f);
-        bandLowLog.prepare (sampleRate, 60.0f);
-        bandHighLog.prepare (sampleRate, 60.0f);
+        frame.prepare (sampleRate);
         prepared = true;
         reset();
     }
@@ -378,24 +369,27 @@ namespace lrc::chorus
         activeEngine = std::clamp ((int) parameters.get (pAlgorithm), 0, numAlgorithms - 1);
         fadingEngine = -1;
         algorithmFade.reset (1.0f);
-        bypassFade.reset (isBypassed() ? 1.0f : 0.0f);
-        mixSmoother.reset (parameters.get (pMix) * 0.01f);
-        outputSmoother.reset (dbToGain (parameters.get (pOutput)));
-        const bool bandOn = parameters.get (pBandOn) >= 0.5f;
-        bandFade.reset (bandOn ? 1.0f : 0.0f);
-        soloFade.reset (bandOn && parameters.get (pBandSolo) >= 0.5f ? 1.0f : 0.0f);
-        bandLowLog.reset (std::log (parameters.get (pBandLow)));
-        bandHighLog.reset (std::log (parameters.get (pBandHigh)));
-        focusBand.setFrequencies (parameters.get (pBandLow), parameters.get (pBandHigh));
-        focusBand.reset();
-        autoGain.reset();
-        autoGain.setEnabled (parameters.get (pAutoGain) >= 0.5f);
+        frame.reset (frameParameters());
 
         Targets t { parameters.get (pRate), parameters.get (pDepth) * 0.01f, parameters.get (pDelay),
                     parameters.get (pFeedback) * 0.01f, parameters.get (pSpread) * 0.01f,
                     parameters.get (pLowCut), parameters.get (pHighCut), parameters.get (pDrift) * 0.01f,
                     parameters.get (pPhase) / 360.0f, parameters.get (pColor) * 0.01f };
         for (auto& e : engines) e->activate (t);
+    }
+
+    FrameParameters ChorusProcessor::frameParameters() const noexcept
+    {
+        FrameParameters f;
+        f.mix01 = parameters.get (pMix) * 0.01f;
+        f.outputDb = parameters.get (pOutput);
+        f.bypassed = isBypassed();
+        f.bandOn = parameters.get (pBandOn) >= 0.5f;
+        f.bandSolo = parameters.get (pBandSolo) >= 0.5f;
+        f.bandLowHz = parameters.get (pBandLow);
+        f.bandHighHz = parameters.get (pBandHigh);
+        f.autoGain = parameters.get (pAutoGain) >= 0.5f;
+        return f;
     }
 
     double ChorusProcessor::getTailSeconds() const noexcept
@@ -422,17 +416,7 @@ namespace lrc::chorus
                     parameters.get (pFeedback) * 0.01f, parameters.get (pSpread) * 0.01f,
                     parameters.get (pLowCut), parameters.get (pHighCut), parameters.get (pDrift) * 0.01f,
                     parameters.get (pPhase) / 360.0f, parameters.get (pColor) * 0.01f };
-        mixSmoother.setTarget (parameters.get (pMix) * 0.01f);
-        outputSmoother.setTarget (dbToGain (parameters.get (pOutput)));
-        bypassFade.setTarget (isBypassed() ? 1.0f : 0.0f);
-        const bool bandOn = parameters.get (pBandOn) >= 0.5f;
-        const bool solo = bandOn && parameters.get (pBandSolo) >= 0.5f;
-        bandFade.setTarget (bandOn ? 1.0f : 0.0f);
-        soloFade.setTarget (solo ? 1.0f : 0.0f);
-        bandLowLog.setTarget (std::log (parameters.get (pBandLow)));
-        bandHighLog.setTarget (std::log (parameters.get (pBandHigh)));
-        autoGain.setEnabled (parameters.get (pAutoGain) >= 0.5f);
-        autoGain.setFrozen (solo);   // soloing a band is a listening aid, not a level change
+        frame.setTargets (frameParameters());
 
         // Start a crossfade when the algorithm changes (one at a time; a further change
         // during a fade is picked up when the current fade has finished).
@@ -451,59 +435,24 @@ namespace lrc::chorus
 
         float* left  = channels[0];
         float* right = numChannels > 1 ? channels[1] : nullptr;
-        float peakIn[2] {}, peakOut[2] {};
 
         for (int start = 0; start < numSamples; start += controlInterval)
         {
             const int n = std::min (controlInterval, numSamples - start);
             active.control (n);
             if (fading != nullptr) fading->control (n);
-
-            {
-                const float lo = bandLowLog.getCurrent(), hi = bandHighLog.getCurrent();
-                const float nlo = bandLowLog.skip (n), nhi = bandHighLog.skip (n);
-                if (nlo != lo || nhi != hi) focusBand.setFrequencies (std::exp (nlo), std::exp (nhi));
-            }
-            const bool bandInUse = bandFade.getTarget() > 0.0f || bandFade.getCurrent() > 0.0f;
-            if (! bandInUse) focusBand.reset();   // starts clean next time it is switched on
-            bool identity = true;   // output == input for this whole control block
-            bool audible = false;   // ... and there was signal (silence proves nothing)
+            frame.beginControlBlock (n);
 
             for (int i = start; i < start + n; ++i)
             {
-                const float xL = sanitise (left[i]);
-                const float xR = right != nullptr ? sanitise (right[i]) : xL;
-                peakIn[0] = std::max (peakIn[0], std::abs (xL));
-                peakIn[1] = std::max (peakIn[1], std::abs (xR));
-
-                // Focus band: the effect gets (1-k) x + k band; the parts outside the band
-                // are added back afterwards. k = 0 leaves the input exactly as it was.
-                const float k = bandFade.next();
-                const float soloAmount = soloFade.next();
-                // The split only runs while the band is on or fading (it costs ~0.3 % CPU).
-                dsp::FocusBand::Split bl, br;
-                if (bandInUse)
-                {
-                    bl = focusBand.process (0, std::clamp (xL, -wetInputLimit, wetInputLimit));
-                    br = right != nullptr ? focusBand.process (1, std::clamp (xR, -wetInputLimit, wetInputLimit)) : bl;
-                }
-                const float inL = xL + k * (bl.band - xL);
-                const float inR = xR + k * (br.band - xR);
-                const float restL = k * (bl.below + bl.above) * (1.0f - soloAmount);
-                const float restR = k * (br.below + br.above) * (1.0f - soloAmount);
-
-                // The wet path never sees more than +24 dBFS, so a broken host buffer
-                // cannot load the delay lines and filters with huge values (the dry
-                // path stays untouched).
-                const float wl = std::clamp (inL, -wetInputLimit, wetInputLimit);
-                const float wr = std::clamp (inR, -wetInputLimit, wetInputLimit);
+                const auto s = frame.input (left[i], right != nullptr ? right[i] : left[i]);
 
                 float wetL = 0.0f, wetR = 0.0f;
-                active.processSample (wl, wr, wetL, wetR);
+                active.processSample (s.wetL, s.wetR, wetL, wetR);
                 if (fading != nullptr)
                 {
                     float fl = 0.0f, fr = 0.0f;
-                    fading->processSample (wl, wr, fl, fr);
+                    fading->processSample (s.wetL, s.wetR, fl, fr);
                     const float x = algorithmFade.next();
                     const float gIn = std::sin (x * pi * 0.5f), gOut = std::cos (x * pi * 0.5f);
                     wetL = wetL * gIn + fl * gOut;
@@ -511,36 +460,15 @@ namespace lrc::chorus
                 }
                 for (int e = 0; e < numAlgorithms; ++e)
                     if (e != activeEngine && e != fadingEngine)
-                        engines[(size_t) e]->prime (wl, wr);
+                        engines[(size_t) e]->prime (s.wetL, s.wetR);
 
-                wetL = sanitise (wetL);
-                wetR = sanitise (wetR);
-
-                const auto g = equalPowerMix (mixSmoother.next());
-                const float out = outputSmoother.next();
-                const float b = bypassFade.next();
-                const float preL = inL * g.dry + wetL * g.wet + restL;
-                const float preR = inR * g.dry + wetR * g.wet + restR;
-
-                autoGain.measure (xL, xR, preL, preR);
-                identity = identity && preL == xL && preR == xR;
-                audible = audible || std::abs (xL) > 1.0e-4f || std::abs (xR) > 1.0e-4f;
-                const float level = autoGain.next() * out;
-                float oL = preL * level;
-                float oR = preR * level;
-                if (b > 0.0f)
-                {
-                    oL = oL * (1.0f - b) + xL * b;
-                    oR = oR * (1.0f - b) + xR * b;
-                }
-                peakOut[0] = std::max (peakOut[0], std::abs (oL));
-                peakOut[1] = std::max (peakOut[1], std::abs (oR));
-
+                float oL = 0.0f, oR = 0.0f;
+                frame.output (s, wetL, wetR, oL, oR);
                 if (right != nullptr) { left[i] = oL; right[i] = oR; }
                 else                  { left[i] = 0.5f * (oL + oR); }
             }
 
-            autoGain.update (identity && audible);
+            frame.endControlBlock();
 
             if (fading != nullptr && ! algorithmFade.isActive())
             {
@@ -553,30 +481,25 @@ namespace lrc::chorus
         for (int c = 2; c < numChannels; ++c)
             for (int i = 0; i < numSamples; ++i) channels[c][i] = 0.0f;
 
-        publishVisuals (peakIn, peakOut);
+        publishVisuals();
     }
 
-    void ChorusProcessor::publishVisuals (const float* peaksIn, const float* peaksOut) noexcept
+    void ChorusProcessor::publishVisuals() noexcept
     {
         const Engine& e = *engines[(size_t) activeEngine];
         const auto& cfg = e.cfg;
         constexpr auto relaxed = std::memory_order_relaxed;
 
+        frame.publish (visual);
         visual.algorithm.store (activeEngine, relaxed);
-        visual.autoGainDb.store (gainToDb (std::max (1.0e-6f, autoGain.getCurrentGain())), relaxed);
-        visual.bandOn.store (bandFade.getTarget() > 0.5f, relaxed);
-        visual.bandLowHz.store (focusBand.getLowHz(), relaxed);
-        visual.bandHighHz.store (focusBand.getHighHz(), relaxed);
         visual.numVoices.store (cfg.numVoices, relaxed);
         visual.excursionMs.store (e.excursion.getCurrent(), relaxed);
         visual.maxExcursionMs.store (e.excMax, relaxed);
         visual.channelOffset.store (e.chanOffset.getCurrent(), relaxed);
         visual.delayMs.store (e.delay.getCurrent(), relaxed);
         visual.feedback.store (e.feedback.getCurrent(), relaxed);
-        visual.mix.store (mixSmoother.getCurrent(), relaxed);
         visual.spread.store (e.spread.getCurrent(), relaxed);
         visual.baseRateHz.store (e.rate.getCurrent(), relaxed);
-        visual.bypassed.store (isBypassed(), relaxed);
 
         for (int k = 0; k < cfg.numVoices; ++k)
         {
@@ -590,16 +513,6 @@ namespace lrc::chorus
             v.pan.store (cfg.voices[k].pan * e.spread.getCurrent(), relaxed);
         }
 
-        for (int c = 0; c < 2; ++c)
-        {
-            auto bumpMax = [] (std::atomic<float>& a, float v)
-            {
-                float prev = a.load (relaxed);
-                while (v > prev && ! a.compare_exchange_weak (prev, v, relaxed)) {}
-            };
-            bumpMax (visual.inPeak[c], peaksIn[c]);
-            bumpMax (visual.outPeak[c], peaksOut[c]);
-        }
         visual.blockCounter.fetch_add (1, relaxed);
     }
 }

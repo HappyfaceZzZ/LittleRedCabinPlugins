@@ -19,7 +19,7 @@ namespace lrc::ui
     class RotaryKnob : public juce::Component, public juce::TooltipClient
     {
     public:
-        enum class Layout { below, none };   // where name/value go
+        enum class Layout { below, stacked, none };   // name and value on one line below, on two lines, or none
 
         RotaryKnob (const EffectUiContext& context, const std::string& parameterId, juce::Colour accent);
         ~RotaryKnob() override;
@@ -37,6 +37,7 @@ namespace lrc::ui
 
         // Geometry of the disc inside the component (used by layouts and tests)
         juce::Rectangle<float> getKnobArea() const;
+        float textHeight() const noexcept { return layout == Layout::stacked ? labelSize * 2.9f + 4.0f : labelSize * 2.0f + 4.0f; }
 
         void paint (juce::Graphics&) override;
         void mouseDown (const juce::MouseEvent&) override;

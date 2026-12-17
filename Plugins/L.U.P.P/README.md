@@ -1,6 +1,7 @@
 <p align="center">
   <a href="../../README.md">Hem</a> &nbsp;·&nbsp;
-  <a href="../../Plugins/Chorus/README.md">Chorus</a> &nbsp;·&nbsp;
+  <a href="../../Plugins/Chorus/README.md">Krusning</a> &nbsp;·&nbsp;
+  <a href="../../Plugins/Delay/README.md">Eko</a> &nbsp;·&nbsp;
   <b>L.U.P.P</b> &nbsp;·&nbsp;
   <a href="../../Flora/README.md">FLORA</a>
 </p>

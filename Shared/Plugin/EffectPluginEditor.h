@@ -1,0 +1,48 @@
+#pragma once
+
+// Standalone window shared by every Little Red Cabin effect: shared header + the
+// effect's editor body + shared footer. Laid out at a logical 1000 x 600 and scaled
+// as a whole (vector drawing, so it stays sharp at any size and display scale).
+
+#include "EffectAudioProcessor.h"
+#include "../UI/EffectEditorBody.h"
+#include "../UI/PluginHeader.h"
+#include "../UI/PluginFooter.h"
+
+namespace lrc::plugin
+{
+    class EffectPluginEditor : public juce::AudioProcessorEditor
+    {
+    public:
+        static constexpr int logicalWidth = 1000, logicalHeight = 600, headerHeight = 64;
+
+        // `body` is laid out below the header at its own logical height.
+        EffectPluginEditor (EffectAudioProcessor&, juce::Colour accent, std::unique_ptr<ui::EffectEditorBody> body);
+        ~EffectPluginEditor() override;
+
+        void resized() override;
+        bool keyPressed (const juce::KeyPress&) override;
+
+        ui::EffectEditorBody& getBody() { return *body; }
+        ui::PluginFooter& getFooter() { return *footer; }
+        ui::PluginHeader& getHeader() { return *header; }
+
+    private:
+        void showPresetMenu();
+        void showSettingsMenu (juce::Component& anchor);
+        void savePresetAs();
+
+        EffectAudioProcessor& processor;
+        // Shared by all open editors; it is also the default for popups and dialogs.
+        juce::SharedResourcePointer<ui::theme::LookAndFeel> lookAndFeel;
+        juce::Component content;
+        std::unique_ptr<ui::PluginHeader> header;
+        std::unique_ptr<ui::EffectEditorBody> body;
+        std::unique_ptr<ui::PluginFooter> footer;
+        juce::TooltipWindow tooltips { this, 700 };
+        std::unique_ptr<juce::AlertWindow> saveDialog;
+        bool sizeRestored = false;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EffectPluginEditor)
+    };
+}

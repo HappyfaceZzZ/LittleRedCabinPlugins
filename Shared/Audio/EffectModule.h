@@ -10,6 +10,8 @@
 #include "../Parameters/ParameterRegistry.h"
 #include <string>
 
+namespace lrc::dsp { struct FrameVisualState; }
+
 namespace lrc::dsp
 {
     struct ProcessSpec
@@ -61,6 +63,10 @@ namespace lrc::dsp
         // a randomizer may write them from any thread; the module reads them once per
         // block and smooths them.
         virtual params::ParameterState& getParameters() noexcept = 0;
+
+        // Meters, auto gain and band state published by the shared EffectFrame (see
+        // EffectFrame.h), or nullptr if the effect does not use one.
+        virtual const FrameVisualState* getFrameVisualState() const noexcept { return nullptr; }
         const params::ParameterState& getParameters() const noexcept
         {
             return const_cast<EffectModule*> (this)->getParameters();

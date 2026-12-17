@@ -3,7 +3,7 @@
 // sample rates x block sizes, parameter fuzzing, state round trips, prepare/release
 // cycles, offline rendering and NaN/inf checks.
 //
-// Usage: LrcHostTest <path to plugin.vst3> [expected name]
+// Usage: LrcHostTest <path to plugin.vst3> [expected name, default Krusning]
 // (adapted from the L.U.P.P host test)
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -69,7 +69,7 @@ int main (int argc, char** argv)
     const auto& desc = *found[0];
     std::printf ("  name: %s  manufacturer: %s  category: %s\n",
                  desc.name.toRawUTF8(), desc.manufacturerName.toRawUTF8(), desc.category.toRawUTF8());
-    const juce::String expectedName = argc > 2 ? juce::String (argv[2]) : juce::String ("Chorus");
+    const juce::String expectedName = argc > 2 ? juce::String (argv[2]) : juce::String ("Krusning");
     check ("name is " + expectedName, desc.name == expectedName);
     check ("manufacturer is Little Red Cabin", desc.manufacturerName == "Little Red Cabin");
 
@@ -87,8 +87,14 @@ int main (int argc, char** argv)
     juce::StringArray names;
     for (auto* p : params) names.add (p->getName (64));
     std::printf ("  parameters: %s\n", names.joinIntoString (", ").toRawUTF8());
-    for (auto n : { "Algorithm", "Rate", "Depth", "Delay", "Feedback", "Spread", "Mix", "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass" })
-        check (juce::String ("parameter exists: ") + n, names.contains (n));
+    // The effect's own parameters, then the ones every Little Red Cabin effect has
+    const juce::StringArray chorusNames { "Algorithm", "Rate", "Depth", "Delay", "Feedback", "Spread", "Mix" };
+    const juce::StringArray delayNames { "Algorithm", "Time", "Feedback", "Tone", "Mod", "Width", "Mix", "Sync", "Division",
+                                         "Offset", "Low Cut", "High Cut", "Drive", "Duck", "Release", "Diffusion", "Freeze" };
+    juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : chorusNames;
+    expectedNames.addArray (juce::StringArray { "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass" });
+    for (auto& n : expectedNames)
+        check ("parameter exists: " + n, names.contains (n));
     check ("host bypass parameter", plugin->getBypassParameter() != nullptr);
 
     juce::Random rnd (7);

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Little Red Cabin effects: shared foundation + the Chorus plugin.
+# Little Red Cabin effects: shared foundation + Krusning (the chorus plugin; code names stay "Chorus") + Eko (the delay plugin; code names stay "Delay").
 # FLORA (the modular host) will be added to this project later; see Flora/README.md.
 project(LittleRedCabinEffects VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -26,11 +26,25 @@ else()
     target_compile_options(lrc_chorus_dsp PRIVATE -Wall -Wextra -O2)
 endif()
 
+add_library(lrc_delay_dsp STATIC
+    Effects/Delay/DelayProcessor.cpp)
+target_include_directories(lrc_delay_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(lrc_delay_dsp PUBLIC cxx_std_20)
+set_target_properties(lrc_delay_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(lrc_delay_dsp PRIVATE /W4 /fp:fast /O2)
+else()
+    target_compile_options(lrc_delay_dsp PRIVATE -Wall -Wextra -O2)
+endif()
+
 if(LRC_BUILD_TESTS)
     add_executable(ChorusDspTest Tests/ChorusDspTest.cpp)
     target_link_libraries(ChorusDspTest PRIVATE lrc_chorus_dsp)
+    add_executable(DelayDspTest Tests/DelayDspTest.cpp)
+    target_link_libraries(DelayDspTest PRIVATE lrc_delay_dsp)
     if(MSVC)
         target_compile_options(ChorusDspTest PRIVATE /W4)
+        target_compile_options(DelayDspTest PRIVATE /W4)
     endif()
 endif()
 
@@ -63,7 +77,9 @@ juce_add_binary_data(LrcFonts
         Shared/Resources/fonts/Inter-Medium.otf
         Shared/Resources/fonts/Inter-SemiBold.otf
         Shared/Resources/fonts/JetBrainsMono-Regular.ttf
-        Shared/Resources/fonts/JetBrainsMono-Bold.ttf)
+        Shared/Resources/fonts/JetBrainsMono-Bold.ttf
+        Shared/Resources/fonts/DMSans-Regular.ttf
+        Shared/Resources/fonts/DMSans-Bold.ttf)
 set_target_properties(LrcFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Brand artwork (black on transparent, tinted when drawn): wordmark and icon.
@@ -85,7 +101,9 @@ set(LRC_SHARED_JUCE_SOURCES
     Shared/UI/LevelMeter.cpp
     Shared/UI/PluginHeader.cpp
     Shared/UI/PluginFooter.cpp
-    Shared/Presets/PresetManager.cpp)
+    Shared/Presets/PresetManager.cpp
+    Shared/Plugin/EffectAudioProcessor.cpp
+    Shared/Plugin/EffectPluginEditor.cpp)
 
 set(LRC_CHORUS_UI_SOURCES
     Effects/Chorus/ChorusVisualizer.cpp
@@ -103,7 +121,7 @@ juce_add_plugin(LRCChorus
     PLUGIN_MANUFACTURER_CODE    Rsms
     PLUGIN_CODE                 LcCh
     FORMATS                     VST3 Standalone
-    PRODUCT_NAME                "Chorus"
+    PRODUCT_NAME                "Krusning"
     IS_SYNTH                    FALSE
     NEEDS_MIDI_INPUT            FALSE
     NEEDS_MIDI_OUTPUT           FALSE
@@ -114,7 +132,6 @@ juce_add_plugin(LRCChorus
 
 target_sources(LRCChorus PRIVATE
     Plugins/Chorus/PluginProcessor.cpp
-    Plugins/Chorus/PluginEditor.cpp
     ${LRC_SHARED_JUCE_SOURCES}
     ${LRC_CHORUS_UI_SOURCES})
 
@@ -162,4 +179,70 @@ if(LRC_BUILD_TESTS)
     target_link_libraries(LrcHostTest PRIVATE
         juce::juce_audio_processors juce::juce_audio_formats
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endif()
+
+set(LRC_DELAY_UI_SOURCES
+    Effects/Delay/DelayVisualizer.cpp
+    Effects/Delay/LoopFilterView.cpp
+    Effects/Delay/DelayEditor.cpp
+    Effects/Delay/DelayCompactEditor.cpp)
+
+# ---------------------------------------------------------------------------
+# Eko (delay) plugin. The product name is Eko; code names stay "Delay".
+# The plugin / manufacturer codes and the bundle id identify the plugin in saved
+# projects: never change them once released.
+# ---------------------------------------------------------------------------
+juce_add_plugin(LRCDelay
+    COMPANY_NAME                "Little Red Cabin"
+    BUNDLE_ID                   com.LittleRedCabin.Delay
+    PLUGIN_MANUFACTURER_CODE    Rsms
+    PLUGIN_CODE                 LcDl
+    FORMATS                     VST3 Standalone
+    PRODUCT_NAME                "Eko"
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    VST3_CATEGORIES             Fx Delay
+    COPY_PLUGIN_AFTER_BUILD     ${LRC_COPY_AFTER_BUILD})
+
+target_sources(LRCDelay PRIVATE
+    Plugins/Delay/PluginProcessor.cpp
+    ${LRC_SHARED_JUCE_SOURCES}
+    ${LRC_DELAY_UI_SOURCES})
+
+target_include_directories(LRCDelay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_compile_definitions(LRCDelay PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(LRCDelay
+    PUBLIC
+        LrcFonts
+        LrcBrand
+        lrc_delay_dsp
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+if(LRC_BUILD_TESTS)
+    add_executable(DelayPluginTest Tests/DelayPluginTest.cpp)
+    target_include_directories(DelayPluginTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCDelay,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(DelayPluginTest PRIVATE $<TARGET_PROPERTY:LRCDelay,COMPILE_DEFINITIONS>)
+    target_compile_features(DelayPluginTest PRIVATE cxx_std_20)
+    target_link_libraries(DelayPluginTest PRIVATE LRCDelay)
+
+    add_executable(DelayScreenshots Tests/DelayScreenshots.cpp)
+    target_include_directories(DelayScreenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCDelay,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(DelayScreenshots PRIVATE $<TARGET_PROPERTY:LRCDelay,COMPILE_DEFINITIONS>)
+    target_compile_features(DelayScreenshots PRIVATE cxx_std_20)
+    target_link_libraries(DelayScreenshots PRIVATE LRCDelay)
 endif()

@@ -12,10 +12,12 @@
 #include "../../Shared/UI/RotaryKnob.h"
 #include "../../Shared/UI/Controls.h"
 #include "../../Shared/UI/FocusBandStrip.h"
+#include "../../Shared/UI/EffectEditorBody.h"
+#include "../../Shared/UI/Motifs.h"
 
 namespace lrc::chorus
 {
-    class ChorusEditor : public juce::Component, private juce::Timer
+    class ChorusEditor : public ui::EffectEditorBody, private juce::Timer
     {
     public:
         static constexpr int logicalWidth = 1000, logicalHeight = 480;
@@ -23,12 +25,13 @@ namespace lrc::chorus
         ChorusEditor (const ui::EffectUiContext& ctx, const VisualState& visuals);
         ~ChorusEditor() override;
 
-        void setAdvancedOpen (bool open);
-        bool isAdvancedOpen() const noexcept { return advancedOpen; }
+        void setAdvancedOpen (bool open) override;
+        bool isAdvancedOpen() const noexcept override { return advancedOpen; }
         // Optional "< CHAIN" back button (FLORA)
         void setBackAction (std::function<void()> f);
 
         void paint (juce::Graphics&) override;
+        void paintOverChildren (juce::Graphics&) override;
         void resized() override;
 
         // Access for tests and screenshots
@@ -49,7 +52,9 @@ namespace lrc::chorus
         std::vector<std::unique_ptr<ui::RotaryKnob>> mainKnobs, advancedKnobs;
         ui::ToggleSwitch sync;
         ui::FocusBandStrip band;
+        ui::motifs::MotifEmblem emblem;
         bool advancedOpen = false, hasBack = false;
-        juce::Rectangle<int> titleArea, syncLabel, advancedArea;
+        juce::Rectangle<int> titleArea, syncLabel, advancedArea, plateArea;
+        int titleTextWidth = 0;   // KRUSNING in the headline font, measured in resized()
     };
 }

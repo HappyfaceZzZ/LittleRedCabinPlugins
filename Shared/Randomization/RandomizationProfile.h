@@ -22,7 +22,8 @@ namespace lrc::random
         // 0 = uniform over the range, 1 = strongly clustered around `centre`
         float bias = 0.0f;
         float centre = NAN;                    // NAN = middle of the range (normalised)
-        // For choice parameters: the allowed choice indices and their weights.
+        // For choice parameters: the allowed choice indices and their weights. On a numeric
+        // parameter: the only values it may take (e.g. musical intervals in semitones).
         std::vector<int> choices;
         std::vector<float> weights;
     };

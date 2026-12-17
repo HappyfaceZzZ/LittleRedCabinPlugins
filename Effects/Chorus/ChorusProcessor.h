@@ -22,8 +22,7 @@
 #include "../../Shared/Audio/Filters.h"
 #include "../../Shared/Audio/Modulation.h"
 #include "../../Shared/Audio/ParameterSmoothing.h"
-#include "../../Shared/Audio/FocusBand.h"
-#include "../../Shared/Audio/AutoGain.h"
+#include "../../Shared/Audio/EffectFrame.h"
 #include <array>
 #include <atomic>
 #include <memory>
@@ -59,10 +58,11 @@ namespace lrc::chorus
 
     const AlgorithmConfig& getAlgorithmConfig (Algorithm a) noexcept;
 
-    // Visualization data published by the audio thread once per block.
+    // Visualization data published by the audio thread once per block (the shared
+    // part - mix, bypass, auto gain, band, peaks, block counter - comes from the frame).
     // Plain atomics: each value is independent, so a reader seeing a mix of two
     // blocks is harmless (it only draws). No locks, no allocation.
-    struct VisualState
+    struct VisualState : dsp::FrameVisualState
     {
         struct Voice
         {
@@ -78,16 +78,8 @@ namespace lrc::chorus
         std::atomic<float> channelOffset { 0 };    // right channel LFO offset (cycles)
         std::atomic<float> delayMs { 14 };
         std::atomic<float> feedback { 0 };
-        std::atomic<float> mix { 0 };
         std::atomic<float> spread { 0 };
         std::atomic<float> baseRateHz { 1 };
-        std::atomic<bool>  bypassed { false };
-        std::atomic<float> autoGainDb { 0 };      // current auto gain correction
-        std::atomic<bool>  bandOn { false };
-        std::atomic<float> bandLowHz { 200 }, bandHighHz { 5000 };   // effective (ordered) edges
-        std::atomic<float> inPeak[2]  { 0, 0 };    // max since the UI last read it
-        std::atomic<float> outPeak[2] { 0, 0 };
-        std::atomic<std::uint32_t> blockCounter { 0 };
         Voice voices[maxVoices];
     };
 
@@ -112,6 +104,7 @@ namespace lrc::chorus
         params::ParameterState& getParameters() noexcept override { return parameters; }
 
         const VisualState& getVisualState() const noexcept { return visual; }
+        const dsp::FrameVisualState* getFrameVisualState() const noexcept override { return &visual; }
 
         // Seeds the drift generators (deterministic per instance; tests use it).
         void setDriftSeed (std::uint64_t seed) noexcept { driftSeed = seed; }
@@ -131,14 +124,10 @@ namespace lrc::chorus
 
         int activeEngine = 0, fadingEngine = -1;
         dsp::Ramp algorithmFade;     // 0 -> 1 = fadingEngine -> activeEngine
-        dsp::Ramp bypassFade;        // 1 = fully bypassed
-        dsp::Smoother mixSmoother, outputSmoother;
-        dsp::FocusBand focusBand;
-        dsp::AutoGain autoGain;
-        dsp::Ramp bandFade, soloFade;                   // 1 = band processing / solo fully on
-        dsp::Smoother bandLowLog, bandHighLog;          // edges in log(Hz), smoothed per control block
+        dsp::EffectFrame frame;      // band, mix, auto gain, output, bypass
         bool prepared = false;
 
-        void publishVisuals (const float* peaksIn, const float* peaksOut) noexcept;
+        dsp::FrameParameters frameParameters() const noexcept;
+        void publishVisuals() noexcept;
     };
 }

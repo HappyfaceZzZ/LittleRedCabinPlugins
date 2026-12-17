@@ -12,6 +12,7 @@
 #include "ChorusVisualizer.h"
 #include "../../Shared/UI/RotaryKnob.h"
 #include "../../Shared/UI/Controls.h"
+#include "../../Shared/UI/Motifs.h"
 
 namespace lrc::chorus
 {
@@ -46,7 +47,8 @@ namespace lrc::chorus
         ui::RotaryKnob depth, mix;
         ui::IconButton lock { "Lock this module when randomizing", ui::icons::Icon::lockOpen };
         ui::IconButton expand { "Open the full editor", ui::icons::Icon::chevronDown };
-        juce::Rectangle<int> handleArea, titleArea, algoArea;
+        ui::motifs::MotifEmblem emblem;
+        juce::Rectangle<int> handleArea, titleArea, algoArea, plateArea;
         juce::String shownAlgorithm;
     };
 }

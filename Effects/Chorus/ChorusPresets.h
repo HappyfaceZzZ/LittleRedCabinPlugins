@@ -8,17 +8,11 @@
 // through listening tests yet.
 
 #include "ChorusParameters.h"
-#include <utility>
+#include "../../Shared/Presets/FactoryPreset.h"
 
 namespace lrc::chorus
 {
-    struct FactoryPreset
-    {
-        const char* name;
-        const char* category;
-        const char* purpose;
-        std::vector<std::pair<const char*, float>> values;
-    };
+    using presets::FactoryPreset;
 
     inline const std::vector<FactoryPreset>& factoryPresets()
     {

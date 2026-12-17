@@ -11,6 +11,10 @@
 // - When the effect output is identical to its input (e.g. Mix 0 %), both sides are
 //   resynchronised and the gain returns to exactly 1: the effect stays bit-exact.
 // - Disabled: the gain glides back to exactly 1.
+// - Optional input gate (effects with long tails, e.g. Delay): measurement pauses and
+//   the correction holds as soon as the input falls well below its recent level, so
+//   the tail that rings on after the input stops is never measured, never pumps and
+//   is never lifted. An optional boost limit keeps a held correction modest.
 //
 // Usage per sample:   g = autoGain.next();  out *= g;
 // and per control block (after the samples were measured with measure()):
@@ -33,6 +37,8 @@ namespace lrc::dsp
             sampleRate = sr > 0 ? sr : 48000.0;
             designKWeighting();
             energyCoeff = 1.0 - std::exp (-1.0 / (1.5 * sampleRate));
+            fastCoeff = 1.0 - std::exp (-1.0 / (0.05 * sampleRate));
+            referenceCoeff = 1.0 - std::exp (-1.0 / (3.0 * sampleRate));
             gain.prepare (sampleRate, 400.0f);
             reset();
         }
@@ -41,6 +47,8 @@ namespace lrc::dsp
         {
             for (auto& f : filters) f = {};
             energyIn = energyOut = 0.0;
+            inputFast = inputReference = 0.0;
+            gateOpen = true;
             gain.reset (1.0f);
             correctionDb = 0.0f;
         }
@@ -50,6 +58,13 @@ namespace lrc::dsp
         // Hold the current correction (e.g. while soloing a band).
         void setFrozen (bool f) noexcept { frozen = f; }
 
+        // Input gate for effects whose output rings on after the input stops (see above).
+        // Off by default.
+        void setInputGate (bool shouldGate) noexcept { gated = shouldGate; if (! gated) gateOpen = true; }
+        bool isMeasuring() const noexcept { return gateOpen; }
+        // Largest boost (dB, <= maxCorrectionDb). Cuts can always reach -maxCorrectionDb.
+        void setMaxBoostDb (float db) noexcept { maxBoostDb = std::clamp (db, 0.0f, maxCorrectionDb); }
+
         // Feed one stereo sample of the effect's input and its output (before this gain).
         void measure (float inL, float inR, float outL, float outR) noexcept
         {
@@ -57,6 +72,15 @@ namespace lrc::dsp
             auto limit = [] (float v) { return std::clamp (v, -4.0f, 4.0f); };
             const double ei = square (filters[0].process (limit (inL)))  + square (filters[1].process (limit (inR)));
             const double eo = square (filters[2].process (limit (outL))) + square (filters[3].process (limit (outR)));
+            if (gated)
+            {
+                // Fast (50 ms) and reference (3 s) input energies. The gate is open while
+                // the input is audible and not far below its own recent level.
+                inputFast      += fastCoeff * (ei - inputFast);
+                inputReference += referenceCoeff * (ei - inputReference);
+                gateOpen = inputFast > silenceEnergy && inputFast > inputReference * gateRatio;
+                if (! gateOpen) return;
+            }
             energyIn  += energyCoeff * (ei - energyIn);
             energyOut += energyCoeff * (eo - energyOut);
         }
@@ -74,10 +98,10 @@ namespace lrc::dsp
             float targetDb = correctionDb;
             if (! enabled)
                 targetDb = 0.0f;
-            else if (! frozen && energyIn > silenceEnergy && energyOut > silenceEnergy * 1.0e-3)
+            else if (! frozen && gateOpen && energyIn > silenceEnergy && energyOut > silenceEnergy * 1.0e-3)
                 targetDb = (float) (10.0 * std::log10 (energyIn / energyOut));
 
-            targetDb = std::clamp (targetDb, -maxCorrectionDb, maxCorrectionDb);
+            targetDb = std::clamp (targetDb, -maxCorrectionDb, maxBoostDb);
             if (std::abs (targetDb) < 0.02f) targetDb = 0.0f;   // inaudible: keep exact unity
             correctionDb = targetDb;
             gain.setTarget (targetDb == 0.0f ? 1.0f : dbToGain (targetDb));
@@ -135,8 +159,12 @@ namespace lrc::dsp
         }
 
         static constexpr double silenceEnergy = 1.0e-7;   // about -70 dB
+        static constexpr double gateRatio = 0.1;          // gate closes 10 dB below the reference
 
         double sampleRate = 48000.0, energyCoeff = 0.0, energyIn = 0.0, energyOut = 0.0;
+        double fastCoeff = 0.0, referenceCoeff = 0.0, inputFast = 0.0, inputReference = 0.0;
+        bool gated = false, gateOpen = true;
+        float maxBoostDb = maxCorrectionDb;
         std::array<KFilter, 4> filters;   // in L, in R, out L, out R
         Smoother gain;
         float correctionDb = 0.0f;

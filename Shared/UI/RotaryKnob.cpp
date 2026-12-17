@@ -54,15 +54,15 @@ namespace lrc::ui
     juce::Rectangle<float> RotaryKnob::getKnobArea() const
     {
         auto r = getLocalBounds().toFloat();
-        if (layout == Layout::below) r.removeFromBottom (labelSize * 2.0f + 4.0f);
+        if (layout != Layout::none) r.removeFromBottom (textHeight());
         const float size = juce::jmin (r.getWidth(), r.getHeight());
         return r.withSizeKeepingCentre (size, size);
     }
 
     juce::Rectangle<float> RotaryKnob::getValueArea() const
     {
-        if (layout != Layout::below) return {};
-        return getLocalBounds().toFloat().removeFromBottom (labelSize * 2.0f + 4.0f);
+        if (layout == Layout::none) return {};
+        return getLocalBounds().toFloat().removeFromBottom (textHeight());
     }
 
     void RotaryKnob::paint (juce::Graphics& g)
@@ -127,7 +127,19 @@ namespace lrc::ui
         }
 
         // Name and value
-        if (layout == Layout::below)
+        if (layout == Layout::stacked)
+        {
+            const auto textArea = getValueArea().withTrimmedTop (2.0f);
+            const float lineH = labelSize * 1.45f;
+            g.setColour (theme::textPrimary.withAlpha (alpha));
+            g.setFont (theme::caps (labelSize, 0.14f));
+            g.drawText (label, textArea.withHeight (lineH).expanded (12.0f, 0.0f), juce::Justification::centred, false);
+            g.setColour ((isMouseOver (true) && enabled ? theme::textPrimary : theme::textSecondary).withAlpha (alpha));
+            g.setFont (theme::caps (labelSize, 0.10f, false));
+            g.drawText (getValueText().toUpperCase(), textArea.withTrimmedTop (lineH).withHeight (lineH).expanded (12.0f, 0.0f),
+                        juce::Justification::centred, false);
+        }
+        else if (layout == Layout::below)
         {
             const auto textArea = getValueArea();
             const auto nameFont = theme::caps (labelSize, 0.16f);

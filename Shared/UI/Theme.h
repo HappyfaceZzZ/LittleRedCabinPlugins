@@ -32,9 +32,11 @@ namespace lrc::ui::theme
     inline const juce::Colour textOnDarkFaint  { 0xff8c7464 };   // axis labels, grid text
 
     // --- Accents ------------------------------------------------------------------------
-    inline const juce::Colour sage             { 0xffa1bf96 };
-    inline const juce::Colour terracotta       { 0xffe98265 };
-    inline const juce::Colour mustard          { 0xffebc263 };
+    // (the website palette: sage, coral and gold)
+    inline const juce::Colour sage             { 0xffa1bd96 };
+    inline const juce::Colour terracotta       { 0xffdf7959 };
+    inline const juce::Colour mustard          { 0xffe9bf60 };
+    inline const juce::Colour motifInk         { 0xff70472e };   // ink lines inside the linocut motifs
 
     // Display details
     inline const juce::Colour displayGrid      { 0xff4b3329 };
@@ -69,7 +71,8 @@ namespace lrc::ui::theme
     }
 
     // --- Typography --------------------------------------------------------------------
-    // Inter for text (geometric, clean), JetBrains Mono for every number.
+    // Inter for text (geometric, clean), JetBrains Mono for every number, DM Sans Bold for
+    // product names (tight, like the website headlines).
     inline juce::Typeface::Ptr typeface (int which)
     {
         static juce::Typeface::Ptr faces[] = {
@@ -78,8 +81,10 @@ namespace lrc::ui::theme
             juce::Typeface::createSystemTypefaceFor (LrcFonts::InterSemiBold_otf, (size_t) LrcFonts::InterSemiBold_otfSize),
             juce::Typeface::createSystemTypefaceFor (LrcFonts::JetBrainsMonoRegular_ttf, (size_t) LrcFonts::JetBrainsMonoRegular_ttfSize),
             juce::Typeface::createSystemTypefaceFor (LrcFonts::JetBrainsMonoBold_ttf, (size_t) LrcFonts::JetBrainsMonoBold_ttfSize),
+            juce::Typeface::createSystemTypefaceFor (LrcFonts::DMSansRegular_ttf, (size_t) LrcFonts::DMSansRegular_ttfSize),
+            juce::Typeface::createSystemTypefaceFor (LrcFonts::DMSansBold_ttf, (size_t) LrcFonts::DMSansBold_ttfSize),
         };
-        return faces[juce::jlimit (0, 4, which)];
+        return faces[juce::jlimit (0, 6, which)];
     }
     inline juce::Font text (float size)     { return juce::Font (juce::FontOptions().withTypeface (typeface (0)).withHeight (size)); }
     inline juce::Font medium (float size)   { return juce::Font (juce::FontOptions().withTypeface (typeface (1)).withHeight (size)); }
@@ -92,6 +97,11 @@ namespace lrc::ui::theme
     inline juce::Font caps (float size, float tracking = 0.16f, bool bold = true)
     {
         return juce::Font (juce::FontOptions().withTypeface (typeface (bold ? 2 : 1)).withHeight (size).withKerningFactor (tracking));
+    }
+    // Product names and headlines: DM Sans Bold, set tight (negative tracking)
+    inline juce::Font headline (float size, float tracking = -0.04f)
+    {
+        return juce::Font (juce::FontOptions().withTypeface (typeface (6)).withHeight (size).withKerningFactor (tracking));
     }
     inline float textWidth (const juce::Font& f, const juce::String& s)
     {

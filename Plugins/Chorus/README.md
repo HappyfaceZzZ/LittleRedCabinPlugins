@@ -1,23 +1,28 @@
 <p align="center">
   <a href="../../README.md">Hem</a> &nbsp;·&nbsp;
-  <b>Chorus</b> &nbsp;·&nbsp;
+  <b>Krusning</b> &nbsp;·&nbsp;
+  <a href="../Delay/README.md">Eko</a> &nbsp;·&nbsp;
   <a href="../L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="../../Flora/README.md">FLORA</a>
 </p>
 
-# Chorus
+# Krusning
+
+*Krusning: svenska för de små ringarna som sprider sig över en stilla sjö.*
 
 En varm stereo-chorus med tre algoritmer som skiljer sig i själva ljudbehandlingen: **Classic**,
 **Ensemble** och **Dimension**. Den är den första effekten på Little Red Cabins gemensamma grund och
 har fokusband och autogain inbyggt.
 
-![Chorus](../../docs/screenshots/chorus_classic.png)
+![Krusning](../../docs/screenshots/krusning_classic.png)
 
 | Fokusband och autogain | Avancerat läge | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/chorus_band.png) | ![Avancerat](../../docs/screenshots/chorus_advanced.png) | ![Kompakt](../../docs/screenshots/chorus_compact.png) |
+| ![Band](../../docs/screenshots/krusning_band.png) | ![Avancerat](../../docs/screenshots/krusning_advanced.png) | ![Kompakt](../../docs/screenshots/krusning_compact.png) |
 
 ## Bygga
+
+I koden heter effekten fortfarande Chorus (mappar, klasser, CMake-mål `LRCChorus`, pluginkod `LcCh`); bara det visade namnet är Krusning.
 
 Alla kommandon körs från repots rot.
 
@@ -38,12 +43,12 @@ L.U.P.P byggs separat från sin egen mapp (se `Plugins/L.U.P.P/README.md`).
 
 Resultat:
 
-- VST3: `build\LRCChorus_artefacts\Release\VST3\Chorus.vst3`
-- Fristående app: `build\LRCChorus_artefacts\Release\Standalone\Chorus.exe`
+- VST3: `build\LRCChorus_artefacts\Release\VST3\Krusning.vst3`
+- Fristående app: `build\LRCChorus_artefacts\Release\Standalone\Krusning.exe`
 
 ## Installera
 
-Kopiera `Chorus.vst3` (hela mappen) till `C:\Program Files\Common Files\VST3\`. Det kräver
+Kopiera `Krusning.vst3` (hela mappen) till `C:\Program Files\Common Files\VST3\`. Det kräver
 administratörsrättigheter. Alternativt kan du bygga med `-DLRC_COPY_AFTER_BUILD=ON` från en
 terminal som körs som administratör.
 
@@ -53,7 +58,7 @@ terminal som körs som administratör.
 |---|---|
 | `build\ChorusDspTest.exe [--quick]` | DSP utan JUCE: tystnad, bitexakt Mix 0 %, nivåer, tonhöjd, mono/stereo, feedback, klick vid automation/bypass/algoritmbyte, samplingsfrekvenser 44.1–192 kHz, blockstorlekar, tillstånd, ogiltig indata, långkörning, slumpning, förinställningsdata, CPU |
 | `build\ChorusPluginTest.exe` | Parametrar, bussar, förinställningar, A/B, slump + ångra, lås, tillstånd, expanderad och kompakt vy som delar tillstånd |
-| `build\LrcHostTest_artefacts\Release\LrcHostTest.exe <Chorus.vst3>` | Laddar VST3-filen som en DAW: tillstånd, parameterfuzz, 5 frekvenser × 6 blockstorlekar, bitexakt Mix 0 %, editor, 50 prepare/release, 8 instanser |
+| `build\LrcHostTest_artefacts\Release\LrcHostTest.exe <Krusning.vst3>` | Laddar VST3-filen som en DAW: tillstånd, parameterfuzz, 5 frekvenser × 6 blockstorlekar, bitexakt Mix 0 %, editor, 50 prepare/release, 8 instanser |
 | `build\ChorusScreenshots.exe docs\screenshots` | Renderar gränssnittet till PNG i 2x |
 
 pluginval körs separat.
@@ -121,5 +126,5 @@ går den tillbaka till exakt 1,0. Output-ratten verkar efter autogain, så om du
 
 Fabriksförinställningarna (16 st.) är inbyggda. Användarförinställningar sparas som
 `.lrcpreset` (versionerad XML) i
-`%APPDATA%\Little Red Cabin\Chorus\Presets`. Okända parametrar i en fil ignoreras och saknade
+`%APPDATA%\Little Red Cabin\Krusning\Presets`. Okända parametrar i en fil ignoreras och saknade
 parametrar får standardvärden, så filerna klarar framtida versioner åt båda hållen.

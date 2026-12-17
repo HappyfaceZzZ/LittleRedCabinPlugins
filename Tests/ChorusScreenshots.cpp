@@ -1,4 +1,4 @@
-// Renders the Chorus UI to PNG at 2x for review and documentation.
+// Renders the Krusning (chorus) UI to PNG at 2x for review and documentation.
 // Usage: ChorusScreenshots <output folder>
 
 #include "Plugins/Chorus/PluginProcessor.h"
@@ -133,7 +133,7 @@ int main (int argc, char** argv)
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
         pe->getChorusEditor().refreshStates();
-        save (*ed, outDir.getChildFile (juce::String ("chorus_") + names[a] + ".png"));
+        save (*ed, outDir.getChildFile (juce::String ("krusning_") + names[a] + ".png"));
     }
 
     // Advanced section open
@@ -145,7 +145,7 @@ int main (int argc, char** argv)
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         playAudio (p, 0.5);
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("chorus_advanced.png"));
+        save (*ed, outDir.getChildFile ("krusning_advanced.png"));
     }
     p.setAdvancedOpen (false);
 
@@ -160,7 +160,7 @@ int main (int argc, char** argv)
         ed->setSize (1000, 600);
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("chorus_band.png"));
+        save (*ed, outDir.getChildFile ("krusning_band.png"));
     }
     setParam (p, "bandOn", 0.0f);
     setParam (p, "algorithm", 0.0f);
@@ -178,7 +178,7 @@ int main (int argc, char** argv)
             canvas.addAndMakeVisible (bg);
             bg.setBounds (canvas.getLocalBounds());
             bg.toBack();
-            save (canvas, outDir.getChildFile ("chorus_compact.png"));
+            save (canvas, outDir.getChildFile ("krusning_compact.png"));
         }
     }
     return 0;

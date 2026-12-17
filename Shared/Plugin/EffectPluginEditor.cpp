@@ -1,11 +1,12 @@
-#include "PluginEditor.h"
+#include "EffectPluginEditor.h"
 
-using namespace lrc;
+namespace lrc::plugin
+{
 
 namespace { int openEditors = 0; }   // message thread only
 
-ChorusPluginEditor::ChorusPluginEditor (ChorusAudioProcessor& p)
-    : AudioProcessorEditor (p), processor (p)
+EffectPluginEditor::EffectPluginEditor (EffectAudioProcessor& p, juce::Colour accent, std::unique_ptr<ui::EffectEditorBody> b)
+    : AudioProcessorEditor (p), processor (p), body (std::move (b))
 {
     ++openEditors;
     setLookAndFeel (&lookAndFeel.get());
@@ -24,10 +25,10 @@ ChorusPluginEditor::ChorusPluginEditor (ChorusAudioProcessor& p)
     hm.canRedo         = [this] { return processor.getUndoManager().canRedo(); };
     hm.abSlot          = [this] { return processor.getAB().getActive(); };
     hm.selectAB        = [this] (int s) { processor.selectAB (s); };
-    hm.profileNames    = []
+    hm.profileNames    = [this]
     {
         juce::StringArray names;
-        for (auto& pr : chorus::randomizationProfiles()) names.add (pr.name);
+        for (auto& pr : processor.getInfo().profiles) names.add (pr.name);
         return names;
     };
     hm.profileIndex    = [this] { return processor.getRandomProfile(); };
@@ -36,7 +37,7 @@ ChorusPluginEditor::ChorusPluginEditor (ChorusAudioProcessor& p)
     hm.showSettings    = [this] (juce::Component& a) { showSettingsMenu (a); };
     header = std::make_unique<ui::PluginHeader> (std::move (hm));
 
-    body = std::make_unique<chorus::ChorusEditor> (processor.getUiContext(), processor.getDsp().getVisualState());
+    jassert (body != nullptr);
     body->setAdvancedOpen (processor.isAdvancedOpen());
 
     ui::PluginFooter::Model fm;
@@ -44,18 +45,19 @@ ChorusPluginEditor::ChorusPluginEditor (ChorusAudioProcessor& p)
     fm.takeOutputPeak = [this] (int c) { return processor.takeOutputPeak (c); };
     fm.advancedOpen   = [this] { return processor.isAdvancedOpen(); };
     fm.setAdvancedOpen = [this] (bool b) { processor.setAdvancedOpen (b); body->setAdvancedOpen (b); };
-    fm.autoGainDb     = [this] { return processor.getDsp().getVisualState().autoGainDb.load (std::memory_order_relaxed); };
-    footer = std::make_unique<ui::PluginFooter> (processor.getUiContext(), chorus::ids::output, chorus::ids::autoGain,
-                                                 ui::theme::sage, std::move (fm));
+    fm.autoGainDb     = [this] { return processor.getAutoGainDb(); };
+    footer = std::make_unique<ui::PluginFooter> (processor.getUiContext(), processor.getInfo().outputId,
+                                                 params::common::ids::autoGain, accent, std::move (fm));
 
     content.addAndMakeVisible (*header);
     content.addAndMakeVisible (*body);
     content.addAndMakeVisible (*footer);
     addAndMakeVisible (content);
     content.setBounds (0, 0, logicalWidth, logicalHeight);
-    header->setBounds (0, 0, logicalWidth, 64);
-    body->setBounds (0, 64, logicalWidth, chorus::ChorusEditor::logicalHeight);
-    footer->setBounds (0, 64 + chorus::ChorusEditor::logicalHeight, logicalWidth, logicalHeight - 64 - chorus::ChorusEditor::logicalHeight);
+    const int bodyHeight = body->getHeight();
+    header->setBounds (0, 0, logicalWidth, headerHeight);
+    body->setBounds (0, headerHeight, logicalWidth, bodyHeight);
+    footer->setBounds (0, headerHeight + bodyHeight, logicalWidth, logicalHeight - headerHeight - bodyHeight);
 
     // Restore the saved size before limits are applied, then keep the aspect ratio.
     const auto saved = processor.getEditorSize();
@@ -66,20 +68,20 @@ ChorusPluginEditor::ChorusPluginEditor (ChorusAudioProcessor& p)
     sizeRestored = true;
 }
 
-ChorusPluginEditor::~ChorusPluginEditor()
+EffectPluginEditor::~EffectPluginEditor()
 {
     setLookAndFeel (nullptr);
     if (--openEditors == 0) juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 }
 
-void ChorusPluginEditor::resized()
+void EffectPluginEditor::resized()
 {
     const float scale = (float) getWidth() / (float) logicalWidth;
     content.setTransform (juce::AffineTransform::scale (scale));
     if (sizeRestored) processor.setEditorSize ({ getWidth(), getHeight() });
 }
 
-bool ChorusPluginEditor::keyPressed (const juce::KeyPress& k)
+bool EffectPluginEditor::keyPressed (const juce::KeyPress& k)
 {
     const auto mods = k.getModifiers();
     if (mods.isCommandDown() && k.getKeyCode() == 'Z')
@@ -92,7 +94,7 @@ bool ChorusPluginEditor::keyPressed (const juce::KeyPress& k)
     return false;
 }
 
-void ChorusPluginEditor::showPresetMenu()
+void EffectPluginEditor::showPresetMenu()
 {
     auto& pm = processor.getPresets();
     juce::PopupMenu menu;
@@ -114,7 +116,7 @@ void ChorusPluginEditor::showPresetMenu()
 
     const auto area = header->localAreaToGlobal (header->getPresetBounds());
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (area).withMinimumWidth (area.getWidth()),
-                        [sp = juce::Component::SafePointer<ChorusPluginEditor> (this)] (int r)
+                        [sp = juce::Component::SafePointer<EffectPluginEditor> (this)] (int r)
                         {
                             if (sp == nullptr || r == 0) return;
                             if (r == -1) { sp->savePresetAs(); return; }
@@ -123,13 +125,13 @@ void ChorusPluginEditor::showPresetMenu()
                         });
 }
 
-void ChorusPluginEditor::savePresetAs()
+void EffectPluginEditor::savePresetAs()
 {
     saveDialog = std::make_unique<juce::AlertWindow> ("Save preset", "Name of the new user preset:", juce::MessageBoxIconType::NoIcon, this);
     saveDialog->addTextEditor ("name", processor.getPresets().getCurrentName());
     saveDialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
     saveDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-    saveDialog->enterModalState (true, juce::ModalCallbackFunction::create ([sp = juce::Component::SafePointer<ChorusPluginEditor> (this)] (int r)
+    saveDialog->enterModalState (true, juce::ModalCallbackFunction::create ([sp = juce::Component::SafePointer<EffectPluginEditor> (this)] (int r)
     {
         if (sp == nullptr) return;
         if (r == 1)
@@ -144,7 +146,7 @@ void ChorusPluginEditor::savePresetAs()
     }), false);
 }
 
-void ChorusPluginEditor::showSettingsMenu (juce::Component& anchor)
+void EffectPluginEditor::showSettingsMenu (juce::Component& anchor)
 {
     auto& pm = processor.getPresets();
     juce::PopupMenu menu;
@@ -164,10 +166,10 @@ void ChorusPluginEditor::showSettingsMenu (juce::Component& anchor)
     menu.addItem (5, "Last seed: " + juce::String ((juce::int64) processor.getLastSeed()), false);
     menu.addSeparator();
     menu.addItem (6, "Reset window size");
-    menu.addItem (7, "Little Red Cabin Chorus " + juce::String (JucePlugin_VersionString), false);
+    menu.addItem (7, "Little Red Cabin " + processor.getName() + " " + juce::String (JucePlugin_VersionString), false);
 
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&anchor),
-                        [sp = juce::Component::SafePointer<ChorusPluginEditor> (this)] (int r)
+                        [sp = juce::Component::SafePointer<EffectPluginEditor> (this)] (int r)
                         {
                             if (sp == nullptr) return;
                             auto& proc = sp->processor;
@@ -183,4 +185,5 @@ void ChorusPluginEditor::showSettingsMenu (juce::Component& anchor)
                             if (r > 100) proc.setRandomIntensity ((float) (r - 100) / 100.0f);
                             sp->header->refresh();
                         });
+}
 }

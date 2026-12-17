@@ -7,7 +7,8 @@
 
 <p align="center">
   <b>Hem</b> &nbsp;·&nbsp;
-  <a href="Plugins/Chorus/README.md">Chorus</a> &nbsp;·&nbsp;
+  <a href="Plugins/Chorus/README.md">Krusning</a> &nbsp;·&nbsp;
+  <a href="Plugins/Delay/README.md">Eko</a> &nbsp;·&nbsp;
   <a href="Plugins/L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="Flora/README.md">FLORA</a>
 </p>
@@ -32,12 +33,22 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/chorus_classic.png" alt="Chorus"></a>
-      <h3><a href="Plugins/Chorus/README.md">Chorus</a></h3>
-      Varm stereo-chorus med tre algoritmer: <b>Classic</b>, <b>Ensemble</b> och <b>Dimension</b>.
+      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/krusning_classic.png" alt="Krusning"></a>
+      <h3><a href="Plugins/Chorus/README.md">Krusning</a></h3>
+      Ringar på vattnet: en varm stereo-chorus med tre algoritmer: <b>Classic</b>, <b>Ensemble</b> och <b>Dimension</b>.
       Fokusband, autogain, 16 förinställningar, A/B och smart slumpning.
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
+    <td width="50%" valign="top">
+      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko_tape.png" alt="Eko"></a>
+      <h3><a href="Plugins/Delay/README.md">Eko</a></h3>
+      Ett eko med tre algoritmer: <b>Tape</b> med glidande tonhöjd och bandmättnad, <b>Digital</b> rent
+      och exakt, <b>Diffuse</b> som smetas ut mot en rumsklang. Ping-pong, tempo-synk, ducking, Freeze,
+      fokusband och autogain som klarar ekosvansar. 17 förinställningar, A/B och smart slumpning.
+      <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="Plugins/L.U.P.P/README.md"><img src="Plugins/L.U.P.P/docs/images/lupp-hero.png" alt="L.U.P.P"></a>
       <h3><a href="Plugins/L.U.P.P/README.md">L.U.P.P</a></h3>
@@ -52,8 +63,7 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
 
 | | |
 |---|---|
-| **FLORA** | Modulär effektplattform där effekterna kopplas ihop i en kedja. Chorus är redan byggd för den. [Designanteckningar](Flora/README.md) |
-| **Delay** | Nästa effekt. Den återanvänder Chorus fördröjningslinjer, modulation och tempo-synk |
+| **FLORA** | Modulär effektplattform där effekterna kopplas ihop i en kedja. Krusning och Eko är redan byggda för den. [Designanteckningar](Flora/README.md) |
 
 ## Bygga
 
@@ -62,7 +72,8 @@ Visual Studio). JUCE 8.0.18 laddas ned automatiskt av CMake.
 
 | Plugin | Kommando (från repots rot) | Resultat |
 |---|---|---|
-| Chorus | `build.bat` | `build\LRCChorus_artefacts\Release\VST3\Chorus.vst3` |
+| Krusning | `build.bat` | `build\LRCChorus_artefacts\Release\VST3\Krusning.vst3` |
+| Eko | `build.bat` (samma bygge) | `build\LRCDelay_artefacts\Release\VST3\Eko.vst3` |
 | L.U.P.P | `cmake -S Plugins\L.U.P.P -B Plugins\L.U.P.P\build -G Ninja -DCMAKE_BUILD_TYPE=Release` och sedan `cmake --build Plugins\L.U.P.P\build` | `Plugins\L.U.P.P\build\LUPP_artefacts\Release\VST3\L.U.P.P.vst3` |
 
 Installera genom att kopiera `.vst3`-mappen till `C:\Program Files\Common Files\VST3\`
@@ -77,13 +88,16 @@ Shared/          gemensam grund för effekterna
   Presets/         förinställningar och A/B
   Randomization/   slumpprofiler, motor och lås
   UI/              tema, logga, rattar, kontroller, bandremsa, mätare, header och footer
+  Plugin/          gemensamt VST3/Standalone-skal (processor och fönster) för alla effekter
   Resources/       typsnitt (SIL OFL) och varumärkesfiler (brand/source)
-Effects/Chorus/  Chorus-DSP, parametrar, förinställningar och editorer
+Effects/Chorus/  Krusnings DSP, parametrar, förinställningar och editorer
+Effects/Delay/   Ekos (delay) DSP, parametrar, förinställningar och editorer
 Plugins/
-  Chorus/          VST3/Standalone-skal för Chorus
+  Chorus/          VST3/Standalone-skal för Krusning
+  Delay/           VST3/Standalone-skal för Eko
   L.U.P.P/         L.U.P.P, ett fristående CMake-projekt
 Flora/           designanteckningar för FLORA
-Tests/           tester för den gemensamma grunden och Chorus
+Tests/           tester för den gemensamma grunden, Krusning och Eko
 docs/            skärmdumpar
 ```
 
