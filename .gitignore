@@ -1,0 +1,16 @@
+# Build output
+build/
+build-*/
+out/
+cmake-build-*/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+CMakeUserPresets.json
+
+# Local session notes (shared between Claude and Codex, not part of the repo)
+handoff.md
+memory.md

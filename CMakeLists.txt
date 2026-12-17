@@ -1,0 +1,165 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Little Red Cabin effects: shared foundation + the Chorus plugin.
+# FLORA (the modular host) will be added to this project later; see Flora/README.md.
+project(LittleRedCabinEffects VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(LRC_BUILD_TESTS "Build the test programs" OFF)
+option(LRC_BUILD_PLUGINS "Build the JUCE plugins (needs JUCE)" ON)
+option(LRC_COPY_AFTER_BUILD "Copy the VST3 to the system VST3 folder (needs admin on Windows)" OFF)
+
+# ---------------------------------------------------------------------------
+# Framework-independent DSP (no JUCE). Used by the plugins, the tests and,
+# later, FLORA.
+# ---------------------------------------------------------------------------
+add_library(lrc_chorus_dsp STATIC
+    Effects/Chorus/ChorusProcessor.cpp)
+target_include_directories(lrc_chorus_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(lrc_chorus_dsp PUBLIC cxx_std_20)
+set_target_properties(lrc_chorus_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(lrc_chorus_dsp PRIVATE /W4 /fp:fast /O2)
+else()
+    target_compile_options(lrc_chorus_dsp PRIVATE -Wall -Wextra -O2)
+endif()
+
+if(LRC_BUILD_TESTS)
+    add_executable(ChorusDspTest Tests/ChorusDspTest.cpp)
+    target_link_libraries(ChorusDspTest PRIVATE lrc_chorus_dsp)
+    if(MSVC)
+        target_compile_options(ChorusDspTest PRIVATE /W4)
+    endif()
+endif()
+
+if(NOT LRC_BUILD_PLUGINS)
+    return()
+endif()
+
+# ---------------------------------------------------------------------------
+# JUCE: a local checkout if JUCE_DIR is given, otherwise fetched from GitHub
+#   cmake -B build -DJUCE_DIR=C:/path/to/JUCE
+# ---------------------------------------------------------------------------
+set(JUCE_DIR "" CACHE PATH "Path to an existing JUCE checkout (optional)")
+if(JUCE_DIR)
+    add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
+else()
+    include(FetchContent)
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG        8.0.18-security
+        GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(JUCE)
+endif()
+
+# Embedded fonts (Inter + JetBrains Mono, SIL OFL) shared by all Little Red Cabin UIs
+juce_add_binary_data(LrcFonts
+    HEADER_NAME LrcFonts.h
+    NAMESPACE LrcFonts
+    SOURCES
+        Shared/Resources/fonts/Inter-Regular.otf
+        Shared/Resources/fonts/Inter-Medium.otf
+        Shared/Resources/fonts/Inter-SemiBold.otf
+        Shared/Resources/fonts/JetBrainsMono-Regular.ttf
+        Shared/Resources/fonts/JetBrainsMono-Bold.ttf)
+set_target_properties(LrcFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Brand artwork (black on transparent, tinted when drawn): wordmark and icon.
+# The full delivered set (black/white, all sizes) is in Shared/Resources/brand/source.
+juce_add_binary_data(LrcBrand
+    HEADER_NAME LrcBrand.h
+    NAMESPACE LrcBrand
+    SOURCES
+        Shared/Resources/brand/lrc-wordmark.png
+        Shared/Resources/brand/lrc-icon.png)
+set_target_properties(LrcBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Shared JUCE-side sources (UI components, presets) and the Chorus UI. Listed once
+# so every plugin / tool that needs them compiles the same files.
+set(LRC_SHARED_JUCE_SOURCES
+    Shared/UI/FocusBandStrip.cpp
+    Shared/UI/RotaryKnob.cpp
+    Shared/UI/Controls.cpp
+    Shared/UI/LevelMeter.cpp
+    Shared/UI/PluginHeader.cpp
+    Shared/UI/PluginFooter.cpp
+    Shared/Presets/PresetManager.cpp)
+
+set(LRC_CHORUS_UI_SOURCES
+    Effects/Chorus/ChorusVisualizer.cpp
+    Effects/Chorus/ChorusEditor.cpp
+    Effects/Chorus/ChorusCompactEditor.cpp)
+
+# ---------------------------------------------------------------------------
+# Chorus plugin
+# The plugin / manufacturer codes and the bundle id identify the plugin in saved
+# projects: never change them once released.
+# ---------------------------------------------------------------------------
+juce_add_plugin(LRCChorus
+    COMPANY_NAME                "Little Red Cabin"
+    BUNDLE_ID                   com.LittleRedCabin.Chorus
+    PLUGIN_MANUFACTURER_CODE    Rsms
+    PLUGIN_CODE                 LcCh
+    FORMATS                     VST3 Standalone
+    PRODUCT_NAME                "Chorus"
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    VST3_CATEGORIES             Fx Modulation
+    COPY_PLUGIN_AFTER_BUILD     ${LRC_COPY_AFTER_BUILD})
+
+target_sources(LRCChorus PRIVATE
+    Plugins/Chorus/PluginProcessor.cpp
+    Plugins/Chorus/PluginEditor.cpp
+    ${LRC_SHARED_JUCE_SOURCES}
+    ${LRC_CHORUS_UI_SOURCES})
+
+target_include_directories(LRCChorus PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_compile_definitions(LRCChorus PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(LRCChorus
+    PUBLIC
+        LrcFonts
+        LrcBrand
+        lrc_chorus_dsp
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+if(LRC_BUILD_TESTS)
+    # Plugin-level tests (presets, randomizer, undo, A/B, state, editors)
+    add_executable(ChorusPluginTest Tests/ChorusPluginTest.cpp)
+    target_include_directories(ChorusPluginTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCChorus,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(ChorusPluginTest PRIVATE $<TARGET_PROPERTY:LRCChorus,COMPILE_DEFINITIONS>)
+    target_compile_features(ChorusPluginTest PRIVATE cxx_std_20)
+    target_link_libraries(ChorusPluginTest PRIVATE LRCChorus)
+
+    # Renders the expanded and compact editors to PNG
+    add_executable(ChorusScreenshots Tests/ChorusScreenshots.cpp)
+    target_include_directories(ChorusScreenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCChorus,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(ChorusScreenshots PRIVATE $<TARGET_PROPERTY:LRCChorus,COMPILE_DEFINITIONS>)
+    target_compile_features(ChorusScreenshots PRIVATE cxx_std_20)
+    target_link_libraries(ChorusScreenshots PRIVATE LRCChorus)
+
+    # Loads the built VST3 like a DAW and validates it (pluginval-style checks)
+    juce_add_console_app(LrcHostTest PRODUCT_NAME "LrcHostTest")
+    target_sources(LrcHostTest PRIVATE Tests/HostTest.cpp)
+    target_compile_definitions(LrcHostTest PRIVATE
+        JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(LrcHostTest PRIVATE
+        juce::juce_audio_processors juce::juce_audio_formats
+        juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endif()
