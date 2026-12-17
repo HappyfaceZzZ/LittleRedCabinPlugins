@@ -8,6 +8,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "LuppFonts.h"
+#include "LuppBrand.h"
 
 namespace lupp::theme
 {
@@ -174,26 +175,13 @@ namespace lupp::theme
         bar.removeFromLeft (gapAfter);
     }
 
-    // The three-leaf mark: three almond-shaped leaves fanning out from one point
-    inline void drawLeafMark (juce::Graphics& g, juce::Rectangle<float> r)
+    // The Little Red Cabin mark: the hand-drawn framed cabin, tinted with `colour`
+    inline void drawCabinMark (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour colour)
     {
-        const float s = juce::jmin (r.getWidth(), r.getHeight());
-        const juce::Point<float> base (r.getCentreX(), r.getCentreY() + s * 0.36f);
-        const float wide = s * 0.30f, gap = s * 0.08f;
-        const juce::Colour colours[] = { ref, mix, ochre };
-        const float angles[] = { -1.12f, 0.0f, 1.12f };
-        for (int i = 0; i < 3; ++i)
-        {
-            const float l = i == 1 ? s * 0.62f : s * 0.56f;
-            juce::Path leaf;   // an almond, starting a small gap away from the shared point
-            leaf.startNewSubPath (0.0f, -gap);
-            leaf.quadraticTo (-wide, -gap - l * 0.5f, 0.0f, -gap - l);
-            leaf.quadraticTo (wide, -gap - l * 0.5f, 0.0f, -gap);
-            leaf.closeSubPath();
-            leaf.applyTransform (juce::AffineTransform::rotation (angles[i]).translated (base.x, base.y));
-            g.setColour (colours[i]);
-            g.fillPath (leaf);
-        }
+        const auto img = juce::ImageCache::getFromMemory (LuppBrand::lrcicon_png, LuppBrand::lrcicon_pngSize);
+        g.setColour (colour);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (img, r, juce::RectanglePlacement::centred, true);   // true: alpha filled with colour
     }
 
     // A small loudspeaker glyph (the side you are listening to)

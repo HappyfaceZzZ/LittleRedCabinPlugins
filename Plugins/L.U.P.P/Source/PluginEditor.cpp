@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ui/Logotype.h"
 
 namespace lupp
 {
@@ -732,18 +733,24 @@ void LuppEditor::paint (juce::Graphics& g)
     for (int x : topSeparators)
         g.drawVerticalLine (x, (float) topBar.getY() + 14.0f, (float) topBar.getBottom() - 14.0f);
 
-    // Logo: the three-leaf mark, L.U.P.P. in spaced capitals and the maker underneath
+    // Logo: the Little Red Cabin lockup (hand-drawn cabin + three-line logotype), a hairline,
+    // then the product name
     {
-        auto logo = topBar.withTrimmedLeft (22).withWidth (240).toFloat();
-        drawLeafMark (g, logo.removeFromLeft (38.0f).withSizeKeepingCentre (38.0f, 38.0f));
-        logo.removeFromLeft (12.0f);
-        auto lines = logo.withSizeKeepingCentre (logo.getWidth(), 36.0f);
-        g.setFont (juce::Font (juce::FontOptions().withTypeface (typeface (1)).withHeight (24.0f).withKerningFactor (0.2f)));
+        auto logo = topBar.withTrimmedLeft (20).toFloat();
+        const float iconH = 40.0f, typeH = 30.0f;
+        const float y = logo.getCentreY();
+        drawCabinMark (g, { logo.getX(), y - iconH * 0.5f, iconH * 0.98f, iconH }, ink);
+        const float typeX = logo.getX() + iconH * 0.98f + 7.0f;
+        const float typeW = lrc::ui::logotype::draw (g, { typeX, y - typeH * 0.5f }, typeH, lrc::ui::logotype::Style {}, ink);
+        const bool compact = getWidth() < 1180;   // same breakpoint as resized(): less room before the keys
+        const float gap = compact ? 9.0f : 12.0f;
+        const float lineX = typeX + typeW + gap;
+        g.setColour (bodyLine);
+        g.drawVerticalLine ((int) lineX, y - 16.0f, y + 16.0f);
+        g.setFont (juce::Font (juce::FontOptions().withTypeface (typeface (1)).withHeight (compact ? 20.0f : 22.0f)
+                                                  .withKerningFactor (compact ? 0.1f : 0.16f)));
         g.setColour (ink);
-        g.drawText ("L.U.P.P.", lines.removeFromTop (23.0f), juce::Justification::centredLeft);
-        g.setFont (spaced (9.5f, true));
-        g.setColour (ink.withAlpha (0.8f));
-        g.drawText ("LITTLE RED CABIN", lines.withTrimmedTop (2.0f), juce::Justification::topLeft);
+        g.drawText ("L.U.P.P.", juce::Rectangle<float> (lineX + gap, y - 14.0f, 120.0f, 28.0f), juce::Justification::centredLeft);
     }
 
     // Sidebar: same ivory, a hairline to the workspace and one above its anchor controls

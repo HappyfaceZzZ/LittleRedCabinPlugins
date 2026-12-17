@@ -73,9 +73,18 @@ juce_add_binary_data(LuppFonts
         Resources/fonts/JetBrainsMono-Bold.ttf)
 set_target_properties(LuppFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# Little Red Cabin brand: the hand-drawn cabin icon (black on transparent, tinted when drawn)
+juce_add_binary_data(LuppBrand
+    HEADER_NAME LuppBrand.h
+    NAMESPACE LuppBrand
+    SOURCES
+        Resources/brand/lrc-icon.png)
+set_target_properties(LuppBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_link_libraries(LUPP
     PUBLIC
         LuppFonts
+        LuppBrand
     PRIVATE
         juce::juce_audio_utils
         juce::juce_audio_formats

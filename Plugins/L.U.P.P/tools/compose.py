@@ -57,47 +57,25 @@ def fit(img, width=None, height=None):
     s = (width / w) if width else (height / h)
     return img.resize((int(w * s), int(h * s)), Image.LANCZOS)
 
-def leaf_mark(img, cx, cy, s):
-    """The three-leaf mark (same geometry as theme::drawLeafMark)."""
-    import math
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    bx, by = cx, cy + s * 0.36
-    wide, gap = s * 0.30, s * 0.08
-    for colour, angle, length in ((CORAL, -1.12, 0.56), (SAGE, 0.0, 0.62), (OCHRE, 1.12, 0.56)):
-        l = s * length
-        pts = []
-        for i in range(41):     # two quadratic curves: base -> tip -> base
-            t = i / 40
-            px = 2 * (1 - t) * t * (-wide)
-            py = (1 - t) ** 2 * (-gap) + 2 * (1 - t) * t * (-gap - l * 0.5) + t * t * (-gap - l)
-            pts.append((px, py))
-        for i in range(41):
-            t = i / 40
-            px = 2 * (1 - t) * t * wide
-            py = (1 - t) ** 2 * (-gap - l) + 2 * (1 - t) * t * (-gap - l * 0.5) + t * t * (-gap)
-            pts.append((px, py))
-        ca, sa = math.cos(angle), math.sin(angle)
-        d.polygon([(bx + px * ca - py * sa, by + px * sa + py * ca) for px, py in pts], fill=colour)
-    img.alpha_composite(layer)
-
 def logo(d, x, y, size, canvas=None, maker=True):
-    """Leaf mark, L.U.P.P. in spaced capitals and the maker underneath."""
+    """The Little Red Cabin lockup (hand-drawn cabin + three-line logotype, rendered by
+    LuppScreenshots as brand_lockup.png), a hairline, then L.U.P.P. in spaced capitals.
+    `size` is the cap height of L.U.P.P.; `maker` is kept for old calls (the lockup names the maker)."""
+    lockup = raw("brand_lockup")
+    lh = size * 1.75
+    lockup = fit(lockup, height=int(lh))
+    top = int(y + size * 0.62 - lh / 2)
     if canvas is not None:
-        leaf_mark(canvas, x + size * 0.55, y + size * 0.62, size * 1.25)
-        x += size * 1.45
+        canvas.alpha_composite(lockup, (int(x), top))
+    x += lockup.size[0] + size * 0.45
+    d.line((x, top + lh * 0.12, x, top + lh * 0.88), fill=BODY_LINE, width=max(1, int(size / 30)))
+    x += size * 0.45
     f = font("Inter-SemiBold", size)
     spacing = size * 0.2
     cx = x
     for ch in "L.U.P.P.":
         d.text((cx, y), ch, font=f, fill=INK)
         cx += d.textlength(ch, font=f) + spacing
-    if maker:
-        fs = font("Inter-SemiBold", max(10, int(size * 0.36)))
-        cx = x + 2
-        for ch in "LITTLE RED CABIN":
-            d.text((cx, y + size * 1.22), ch, font=fs, fill=INK_DIM)
-            cx += d.textlength(ch, font=fs) + fs.size * 0.14
 
 def pill(d, x, y, text, col, f):
     """A dark hardware key with a coloured LED."""
@@ -122,8 +100,8 @@ LIST = (0, 128, 604, 780)
 W, H = 2560, 1440
 c = background(W, H).convert("RGBA")
 d = ImageDraw.Draw(c)
-logo(d, 140, 300, 120, canvas=c, maker=False)
-d.text((146, 480), "LEVEL, UNITY & PRECISION  \u00b7  LITTLE RED CABIN", font=font("Inter-Medium", 28), fill=DIM)
+logo(d, 140, 310, 88, canvas=c, maker=False)
+d.text((146, 480), "LEVEL, UNITY & PRECISION", font=font("Inter-Medium", 28), fill=DIM)
 d.text((146, 600), "Reference your mix.", font=font("Inter-SemiBold", 60), fill=TEXT)
 d.text((146, 678), "See exactly what to change.", font=font("Inter-SemiBold", 60), fill=TEXT)
 fp = font("Inter-SemiBold", 26)

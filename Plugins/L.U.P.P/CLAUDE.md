@@ -112,7 +112,10 @@ All in `Source/ui/Theme.h`. Keep it consistent:
   `text #F7EFDF`, `textDim`, `textFaint`.
 - **A = sage `#A1C6A1`** (`mix`), **B = terracotta `#EE8468`** (`ref`, also `accent`), **`ochre #EAC364`**
   for MATCH badges, cues and solo. `good`/`warn`/`bad` for status. Extra curves: `extraCurveColours`.
-- Logo: `drawLeafMark()` (three leaves: coral, sage, ochre), "L.U.P.P." spaced, "LITTLE RED CABIN" under it.
+- Logo: the Little Red Cabin lockup, `theme::drawCabinMark()` (hand-drawn cabin, Resources/brand/lrc-icon.png
+  via LuppBrand) + `lrc::ui::logotype` (Source/ui/Logotype.h, three-line geometric LITTLE / RED / CABIN),
+  a hairline, then "L.U.P.P.". Both are copies of the monorepo's Shared/ originals (L.U.P.P stays standalone):
+  keep them in step by hand. compose.py uses brand_lockup.png from LuppScreenshots.
   The slogan "Level, Unity & Precision" lives in the help overlay.
 - Flat: **no gradients, no glow, no shadows**, hairlines, `theme::radius` = 3 px.
 - Buttons are uppercase keys (`drawKey`, `keyFont`): ivory with an ink outline when off, solid ink when on.

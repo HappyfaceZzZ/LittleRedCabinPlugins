@@ -11,7 +11,7 @@
 
 Från **Little Red Cabin**. Ett referens- och A/B-plugin för mix och mastring. Lägg det sist på master-bussen, dra in referenslåtar och växla mellan din mix (A) och referensen (B) med matchad loudness. Det är en lupp för din mix.
 
-Looken är varm och platt: en elfenbensvit kropp med mörkbruna skärmar, hårfina linjer och versala tangenter. **Salviagrön = A (mix)**, **terrakotta = B (referens)**, med ockra för matchning och markeringar. Logotypen är tre blad i samma färger. Typsnitten (Inter och JetBrains Mono, båda SIL OFL) är inbäddade i pluginet, så det ser likadant ut på alla datorer.
+Looken är varm och platt: en elfenbensvit kropp med mörkbruna skärmar, hårfina linjer och versala tangenter. **Salviagrön = A (mix)**, **terrakotta = B (referens)**, med ockra för matchning och markeringar. Loggan är Little Red Cabins: den handritade stugan med LITTLE / RED / CABIN i geometriska versaler, följd av L.U.P.P. Typsnitten (Inter och JetBrains Mono, båda SIL OFL) är inbäddade i pluginet, så det ser likadant ut på alla datorer.
 
 ## Sidor
 

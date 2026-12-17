@@ -4,6 +4,7 @@
 //
 // Usage: LuppScreenshots <out dir> <mix.wav> <reference.wav> [more references...]
 
+#include "ui/Logotype.h"
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "ui/ViewData.h"
@@ -43,6 +44,22 @@ namespace
     }
 }
 
+// The Little Red Cabin lockup (cabin + three-line logotype) in ink on transparent, for compose.py
+static void saveBrandLockup (const juce::File& file)
+{
+    const float iconH = 240.0f, typeH = iconH * 0.75f, pad = 8.0f;
+    const float typeX = pad + iconH * 0.98f + iconH * 0.175f;
+    float typeW = 0.0f;
+    lrc::ui::logotype::build (typeH, lrc::ui::logotype::Style {}, &typeW);
+    juce::Image img (juce::Image::ARGB, (int) std::ceil (typeX + typeW + pad), (int) (iconH + 2 * pad), true);
+    {
+        juce::Graphics g (img);   // must be gone before saving (Direct2D draws on flush)
+        lupp::theme::drawCabinMark (g, { pad, pad, iconH * 0.98f, iconH }, lupp::theme::ink);
+        lrc::ui::logotype::draw (g, { typeX, pad + (iconH - typeH) * 0.5f }, typeH, lrc::ui::logotype::Style {}, lupp::theme::ink);
+    }
+    save (img, file);
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
@@ -50,6 +67,7 @@ int main (int argc, char** argv)
 
     const juce::File outDir { juce::String (argv[1]) };
     outDir.createDirectory();
+    saveBrandLockup (outDir.getChildFile ("brand_lockup.png"));
     const double rate = 44100.0;
     const int block = 512;
 
