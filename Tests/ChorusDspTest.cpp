@@ -255,8 +255,9 @@ static void testMixFullAndImpulse()
 {
     for (int a = 0; a < 3; ++a)
     {
-        // Spread 0: Ensemble (CE-1 style) moves the direct sound to the left as Spread
-        // rises, which is checked separately below.
+        // Ensemble's output is the pedal's: it carries the direct sound by design, which
+        // is checked separately below.
+        if (a == 1) continue;
         auto p = make (48000, 512, [a] (ChorusProcessor& c) {
             setAlgo (c, a); c.getParameters().set (pMix, 100.0f); c.getParameters().set (pFeedback, 0.0f);
             c.getParameters().set (pDelay, 14.0f); c.getParameters().set (pDrift, 0.0f);
@@ -278,23 +279,50 @@ static void testMixFullAndImpulse()
                fmt ("early %.2g energy %.3f late %.2g", early, energy, late));
     }
 
-    // Ensemble at full Spread: the CE-1 / JC-120 picture. Left is the direct sound, right
-    // only the delayed bucket-brigade voice.
+    // Ensemble at 100% Mix is the pedal's output on each side: the direct sound at the
+    // unit's level (its 55 Hz low cut leaves only a small decaying tail), then the
+    // bucket-brigade voice, clearly the louder
+    // of the two. Spread 0 = one pedal (both sides the same), full Spread = two pedals
+    // whose sweeps run a quarter cycle apart.
+    for (const float spread : { 0.0f, 100.0f })
     {
-        auto p = make (48000, 512, [] (ChorusProcessor& c) {
+        auto p = make (48000, 512, [spread] (ChorusProcessor& c) {
             setAlgo (c, 1); c.getParameters().set (pMix, 100.0f); c.getParameters().set (pFeedback, 0.0f);
             c.getParameters().set (pDelay, 14.0f); c.getParameters().set (pDrift, 0.0f); c.getParameters().set (pAutoGain, 0.0f);
-            c.getParameters().set (pLowCut, 20.0f); c.getParameters().set (pSpread, 100.0f);
+            c.getParameters().set (pLowCut, 20.0f); c.getParameters().set (pSpread, spread);
+            c.getParameters().set (pColor, 0.0f);   // linear, so the impulse response is the unit's
         });
+        // Several impulses, so the two sides' voices are seen at different LFO phases.
         Stereo s (48000);
-        s.l[100] = s.r[100] = 1.0f;
+        for (size_t at = 100; at < 48000; at += 4800) s.l[at] = s.r[at] = 1.0f;
         run (*p, s, 512);
-        float rightEarly = 0; for (size_t i = 0; i < 100 + 48; ++i) rightEarly = std::max (rightEarly, std::abs (s.r[i]));
-        double rightLater = 0; for (size_t i = 148; i < 2400; ++i) rightLater += (double) s.r[i] * s.r[i];
-        float leftOther = 0; for (size_t i = 0; i < s.size(); ++i) if (i != 100) leftOther = std::max (leftOther, std::abs (s.l[i]));
-        check ("ensemble, full spread: direct sound left, chorus voice right",
-               std::abs (s.l[100] - 1.0f) < 1e-4f && leftOther < 1e-4f && rightEarly < 1e-6f && rightLater > 0.05,
-               fmt ("left %.4f, right early %.2g, later energy %.3f", s.l[100], rightEarly, rightLater) + fmt (", left elsewhere %.2g", leftOther));
+        const float dry = getAlgorithmConfig (Algorithm::ensemble).unitDry;
+        bool directOk = true, gapOk = true;
+        double voiceL = 0, voiceR = 0, diff = 0, at500 = 0;
+        for (size_t at = 100; at + 4800 <= 48000; at += 4800)
+        {
+            directOk = directOk && std::abs (s.l[at] - dry) < 0.01f * dry && std::abs (s.r[at] - dry) < 0.01f * dry;
+            for (size_t i = at + 1; i < at + 48; ++i) gapOk = gapOk && std::abs (s.l[i]) < 0.01f * dry && std::abs (s.r[i]) < 0.01f * dry;
+            double re = 0, im = 0;   // the voice's gain at 500 Hz, where the unit was measured
+            for (size_t i = at + 1; i < at + 2400; ++i)   // the whole response (the low cut rings long)
+            {
+                const double w = 2.0 * 3.141592653589793 * 500.0 * (double) (i - at) / 48000.0;
+                re += s.l[i] * std::cos (w); im += s.l[i] * std::sin (w);
+            }
+            for (size_t i = at + 48; i < at + 960; ++i)
+            {
+                voiceL += (double) s.l[i] * s.l[i]; voiceR += (double) s.r[i] * s.r[i];
+                diff += (double) (s.l[i] - s.r[i]) * (s.l[i] - s.r[i]);
+            }
+            at500 += std::sqrt (re * re + im * im) / 10.0;
+        }
+        const double voiceToDry = db (at500 / dry);
+        const double sideDiff = db (std::sqrt (diff / (voiceL + 1e-12)));
+        const bool sidesOk = spread == 0.0f ? sideDiff < -60.0 : sideDiff > -20.0;
+        check (fmt ("ensemble, spread %.0f%%: the pedal's output (direct sound, then a louder voice) on both sides", spread),
+               directOk && gapOk && voiceToDry > 6.0 && voiceToDry < 9.0 && voiceR > 0.0 && sidesOk && allFinite (s),
+               fmt ("direct L %.3f R %.3f (unit %.2f)", s.l[100], s.r[100], dry)
+                   + fmt (", voice %+.1f dB over direct at 500 Hz, L-R difference %.1f dB", voiceToDry, sideDiff));
     }
 }
 

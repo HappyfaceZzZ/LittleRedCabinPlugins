@@ -4,12 +4,12 @@
 //
 //   Classic    3 voices, sine LFOs at slightly different rates, gentle built-in
 //              high-frequency roll-off, optional analog colour, full feedback.
-//   Ensemble   after the 1976 Boss CE-1 Chorus Ensemble: one bucket-brigade voice
-//              (around 5 ms) swept by a triangle-like LFO, the dark band limit of a
-//              BBD, and the CE-1 / JC-120 stereo picture: with Spread up, the left
-//              side carries the direct sound and the right side the chorus voice, so
-//              the two meet in the room (and in a mono fold-down, without cancelling).
-//   Dimension  after the 1979 Roland SDD-320 Dimension D: two bucket-brigade voices
+//   Ensemble   after the Boss CE-1 Chorus Ensemble: one bucket-brigade voice (around
+//              3 ms) swept by a triangle-like LFO, the dark band limit of a BBD, and the
+//              pedal's own output on each side: the direct sound plus the voice, the voice
+//              the louder of the two. With Spread up the right side's LFO runs a quarter
+//              cycle from the left one, like two pedals side by side.
+//   Dimension  after the Roland SDD-320 Dimension D: two bucket-brigade voices
 //              swept in exact anti-phase by one triangle-like LFO, each band-limited
 //              like a BBD, a mid/side output matrix whose side signal is high-passed
 //              (bass stays centred) and little feedback. In mono the two voices' pitch
@@ -80,8 +80,12 @@ namespace lrc::chorus
         float bbdPoleHz;           // order 3: the extra one-pole's corner (0 = same as above)
         int   bbdOrder;            // 3 = one pole + a Q 1 section, 6 = Butterworth in three sections
         float bbdHighpassHz;       // one-pole low cut of the line (0 = none)
-        bool  dryOnLeft;           // Ensemble (CE-1): Spread moves the direct sound to the left
         float sideWidth;           // Dimension: cross-feed k of the inverted second voice at full Spread
+        float unitDry;             // Ensemble: direct sound inside the unit's output (0 = none)
+        float unitVoice;           // Ensemble: voice level beside unitDry
+        float channelOffset;       // right LFO offset at full Spread, cycles (< 0 = the Phase control)
+        float bbdQ = 1.0f;         // order 3: Q of the second-order section
+        float unitDryLowCutHz = 0.0f;   // Ensemble: one-pole low cut of the direct sound (0 = none)
     };
 
     const AlgorithmConfig& getAlgorithmConfig (Algorithm a) noexcept;

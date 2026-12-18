@@ -9,6 +9,10 @@ namespace lrc::chorus
     // ---------------------------------------------------------------------------------
     namespace
     {
+        // The Ensemble unit's output level: 1 = the measured levels (white noise comes out
+        // about 1.5 dB quieter, pink noise a little louder: the voice is band-limited).
+        constexpr float ensembleLevel = 1.0f;
+
         const AlgorithmConfig classicConfig {
             "Classic", 3,
             { { 1.00f, 1.000f, 0.00f,  0.0f },
@@ -23,28 +27,41 @@ namespace lrc::chorus
             0.0f,      // no vibrato
             false, 0.0f,
             0.0f, 0.0f, 3, 0.0f,   // no BBD band limit
-            false, 0.0f };
+            0.0f,
+            0.0f, 0.0f, -1.0f };
 
-        // After the Boss CE-1 (1976): one MN3002 bucket-brigade line, the chorus circuit of
-        // the JC-120. Measured on a modelled unit (white noise, tools/measure.py): the voice
+        // After the Boss CE-1: one MN3002 bucket-brigade line, the chorus circuit of the
+        // JC-120. Measured on a modelled unit (white noise, tools/measure.py): the voice
         // sweeps 1.8 - 4.3 ms with a triangle LFO, the line is band-limited like a third-order
         // low-pass at about 5 kHz (-6 dB at 6 kHz, -22 dB at 12 kHz) with a gentle low cut
-        // near 100 Hz, and in stereo the left output is the direct sound, the right one only
-        // the delayed voice. The unit's Intensity control sets the LFO rate (0.4 - 2.9 Hz).
-        // The Delay control's 14 ms default lands the voice at 3 ms.
+        // near 100 Hz (in its dual mode a gentler top: refitted below). The unit's Intensity
+        // control sets the LFO rate (0.4 - 2.9 Hz). In its
+        // two-pedal (dual) mode each side is the pedal's output: the direct sound at 0.61 and
+        // the voice at +3.3 dB (at 500 Hz), 7.6 dB above it, the two sides' sweeps a quarter
+        // cycle apart (delay tracks uncorrelated). The Delay control's 14 ms default lands the
+        // voice at 3 ms; Depth 50 % gives the unit's sweep (1.25 ms * 0.5^-1.4 = 3.3 ms).
         const AlgorithmConfig ensembleConfig {
             "Ensemble", 1,
             { { 0.214f, 1.0f, 0.0f, 0.0f } },
             LfoShape::roundedTriangle,
-            2.0f,      // +-1.25 ms (the unit) at about 72 % depth
+            3.3f,      // +-1.25 ms (the unit) at 50 % depth
             0.03f,
             0.3f,      // the CE-1 has no feedback control; a little is allowed
             0.5f,      // slight analog LFO drift
             20000.0f,  // no extra roll-off: the BBD filter below is the tone
             0.0f,      // no vibrato
             false, 0.0f,
-            5800.0f, 4000.0f, 3, 100.0f,   // the BBD's filters, fitted to the measurement
-            true, 0.0f };         // direct sound left, chorus voice right
+            // The voice's filters, fitted to the dual-mode measurement (re 500 Hz: -2.6 dB at
+            // 4 kHz, -9.6 at 8k, -13.6 at 10k, -17.9 at 12k; fit within 0.3 dB): a Q 0.52
+            // section at 6 kHz and a pole at 15.5 kHz, a gentler top than the first fit
+            // (which lost the voice's air above 8 kHz), and a low cut at 160 Hz (the dual
+            // mode's voice is lighter in the bass than the first fit's 100 Hz).
+            6000.0f, 15500.0f, 3, 160.0f,
+            0.0f,
+            0.61f * ensembleLevel, 1.46f * ensembleLevel,   // the unit's output (see above)
+            0.25f,                // a quarter cycle between the sides at full Spread
+            0.52f,
+            55.0f };              // the unit's direct sound: one-pole low cut at 55 Hz (measured)
 
         const AlgorithmConfig dimensionConfig {
             "Dimension", 2,
@@ -59,8 +76,8 @@ namespace lrc::chorus
             0.0f,
             true, 150.0f,
             9000.0f, 0.0f, 6, 0.0f,   // measured: flat to 8 kHz, then a steep anti-alias filter
-            false,
-            0.6f };             // cross-feed k at full Spread (see the Dimension matrix below)
+            0.6f,               // cross-feed k at full Spread (see the Dimension matrix below)
+            0.0f, 0.0f, -1.0f };
 
         constexpr int controlInterval = 16;     // samples between control-rate updates
         constexpr float minDelayMs = 0.35f;     // closest a voice may get to "now"
@@ -142,7 +159,7 @@ namespace lrc::chorus
         Drift rateDrift[maxVoices], delayDrift[maxVoices];
         OnePole builtIn[2], fbLow[2], fbHigh[2];
         StateVariableFilter highCut[2], lowCut[2], sideHigh, sideHigh2, bbd[2][3];
-        OnePole bbdPole[2], bbdLowCut[2];
+        OnePole bbdPole[2], bbdLowCut[2], dryLowCut[2];
         float fbState[2] {};
 
         Smoother rate, depth, delay, feedback, spread, chanOffset, color, lowCutHz, highCutHz, drift, excursion,
@@ -175,12 +192,13 @@ namespace lrc::chorus
             // the full width
             sideHigh.setCutoff (sr, cfg.sideHighpassHz > 0 ? cfg.sideHighpassHz : 20.0f, 0.7071f);
             sideHigh2.setCutoff (sr, cfg.sideHighpassHz > 0 ? cfg.sideHighpassHz : 20.0f, 0.7071f);
-            // Butterworth band limit: 3rd order = one pole + a Q 1 section, 6th order = three sections
+            // Band limit: 3rd order = one pole + a second-order section (Q bbdQ), 6th order = Butterworth in three sections
             const float bbdHz = cfg.bbdLowpassHz > 0 ? std::min (cfg.bbdLowpassHz, (float) (sr * 0.45)) : 20000.0f;
             const float q3[3] = { 1.0f, 0.7071f, 0.7071f }, q6[3] = { 0.5176f, 0.7071f, 1.9319f };
             for (int c = 0; c < 2; ++c)
             {
-                for (int k = 0; k < 3; ++k) bbd[c][k].setCutoff (sr, bbdHz, cfg.bbdOrder == 6 ? q6[k] : q3[k]);
+                for (int k = 0; k < 3; ++k) bbd[c][k].setCutoff (sr, bbdHz, cfg.bbdOrder == 6 ? q6[k] : (k == 0 ? cfg.bbdQ : q3[k]));
+                dryLowCut[c].setCutoff (sr, cfg.unitDryLowCutHz > 0 ? cfg.unitDryLowCutHz : 10.0f);
                 bbdPole[c].setCutoff (sr, cfg.bbdPoleHz > 0 ? std::min (cfg.bbdPoleHz, (float) (sr * 0.45)) : bbdHz);
                 bbdLowCut[c].setCutoff (sr, cfg.bbdHighpassHz > 0 ? cfg.bbdHighpassHz : 10.0f);
             }
@@ -200,7 +218,7 @@ namespace lrc::chorus
                 builtIn[c].reset(); fbLow[c].reset(); fbHigh[c].reset();
                 highCut[c].reset(); lowCut[c].reset(); fbState[c] = 0.0f;
                 for (auto& f : bbd[c]) f.reset();
-                bbdPole[c].reset(); bbdLowCut[c].reset();
+                bbdPole[c].reset(); bbdLowCut[c].reset(); dryLowCut[c].reset();
             }
             sideHigh.reset();
             sideHigh2.reset();
@@ -217,7 +235,7 @@ namespace lrc::chorus
                 builtIn[c].reset(); fbLow[c].reset(); fbHigh[c].reset();
                 highCut[c].reset(); lowCut[c].reset(); fbState[c] = 0.0f;
                 for (auto& f : bbd[c]) f.reset();
-                bbdPole[c].reset(); bbdLowCut[c].reset();
+                bbdPole[c].reset(); bbdLowCut[c].reset(); dryLowCut[c].reset();
             }
             sideHigh.reset();
             sideHigh2.reset();
@@ -236,7 +254,8 @@ namespace lrc::chorus
             delay.setTarget (t.delayMs);
             feedback.setTarget (t.feedback * cfg.feedbackScale);
             spread.setTarget (t.spread01);
-            chanOffset.setTarget (cfg.complementaryPair ? 0.0f : t.phaseCycles * t.spread01);
+            chanOffset.setTarget (cfg.complementaryPair ? 0.0f
+                                  : (cfg.channelOffset >= 0.0f ? cfg.channelOffset : t.phaseCycles) * t.spread01);
             color.setTarget (t.color01);
             lowCutHz.setTarget (t.lowCutHz);
             highCutHz.setTarget (t.highCutHz);
@@ -421,13 +440,13 @@ namespace lrc::chorus
                 fbState[c] = softClip (fbHigh[c].highpass (fbLow[c].lowpass (mean[c] * invN)));
                 wet[c] = lowCut[c].highpass (highCut[c].lowpass (builtIn[c].lowpass (wet[c] * norm[c])));
             }
-            if (cfg.dryOnLeft)
+            if (cfg.unitDry > 0.0f)
             {
-                // CE-1 / JC-120 stereo: as Spread rises the left side turns into the direct
-                // sound and the right side keeps the chorus voice.
-                const float sp = spread.getCurrent();
-                outL = wet[0] + sp * (inL - wet[0]);
-                outR = wet[1];
+                // The pedal's output on each side: direct sound plus the voice.
+                const float dl = cfg.unitDryLowCutHz > 0.0f ? dryLowCut[0].highpass (inL) : inL;
+                const float dr = cfg.unitDryLowCutHz > 0.0f ? dryLowCut[1].highpass (inR) : inR;
+                outL = cfg.unitDry * dl + cfg.unitVoice * wet[0];
+                outR = cfg.unitDry * dr + cfg.unitVoice * wet[1];
                 return;
             }
             outL = wet[0];

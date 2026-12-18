@@ -14,7 +14,7 @@ namespace lrc::chorus::pictures
     {
         return { { "Warm three-voice chorus.",
                    ModeColumn::svgPicture (LrcBrand::krusningclassic_svg, LrcBrand::krusningclassic_svgSize) },
-                 { "The 1976 ensemble: one lush, wobbling voice.",
+                 { "The ensemble pedal: one lush, wobbling voice.",
                    ModeColumn::svgPicture (LrcBrand::krusningensemble_svg, LrcBrand::krusningensemble_svgSize) },
                  { "Wide and still. Combine the buttons below.",
                    ModeColumn::svgPicture (LrcBrand::krusningdimension_svg, LrcBrand::krusningdimension_svgSize) } };

@@ -74,8 +74,8 @@ namespace lrc::chorus
 
             ParameterDefinition a; a.id = ids::algorithm; a.name = "Algorithm"; a.unit = Unit::choice;
             a.minValue = 0; a.maxValue = 2; a.defaultValue = 0; a.choices = { "Classic", "Ensemble", "Dimension" };
-            a.description = "Classic: warm 3-voice chorus. Ensemble: the 1976 chorus ensemble (one bucket-brigade voice, direct sound left, "
-                            "chorus right). Dimension: the 1979 dimension unit's subtle, mono-safe widening.";
+            a.description = "Classic: warm 3-voice chorus. Ensemble: the classic ensemble pedal (one bucket-brigade voice "
+                            "beside the direct sound on each side). Dimension: the dimension unit's subtle, mono-safe widening.";
             add (a);
 
             add ({ ids::rate, "Rate", Unit::hertz, 0.05f, 8.0f, 0.78f, Scale::logarithmic, 0, {},
@@ -135,7 +135,7 @@ namespace lrc::chorus
             {
                 ParameterDefinition db; db.id = ids::dimButtons[k]; db.name = "Dimension " + std::to_string (k + 1);
                 db.unit = Unit::toggle; db.minValue = 0; db.maxValue = 1; db.defaultValue = 0; db.versionHint = 2;
-                db.description = "Button " + std::to_string (k + 1) + " of the 1979 dimension unit (Dimension mode). Buttons combine "
+                db.description = "Button " + std::to_string (k + 1) + " of the dimension unit (Dimension mode). Buttons combine "
                                  "like on the unit; with any button in, Rate, Depth, Delay, Feedback and Spread follow the "
                                  "unit's measured settings and Mix 50% is its balance.";
                 add (db);
