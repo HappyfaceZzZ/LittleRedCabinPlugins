@@ -91,6 +91,24 @@ void EffectPluginEditor::resized()
     if (sizeRestored) processor.setEditorSize ({ getWidth(), getHeight() });
 }
 
+void EffectPluginEditor::paint (juce::Graphics& g)
+{
+    if (backdrop == nullptr) return;
+    juce::Graphics::ScopedSaveState save (g);
+    g.addTransform (juce::AffineTransform::scale ((float) getWidth() / (float) logicalWidth));
+    backdrop (g, { 0.0f, 0.0f, (float) logicalWidth, (float) logicalHeight });
+}
+
+void EffectPluginEditor::repaintEverything()
+{
+    std::function<void (juce::Component&)> all = [&all] (juce::Component& c)
+    {
+        c.repaint();
+        for (auto* child : c.getChildren()) all (*child);
+    };
+    all (*this);
+}
+
 bool EffectPluginEditor::keyPressed (const juce::KeyPress& k)
 {
     const auto mods = k.getModifiers();
@@ -172,6 +190,7 @@ void EffectPluginEditor::showSettingsMenu (juce::Component& anchor)
     menu.addItem (5, "Last seed: " + juce::String ((juce::int64) processor.getLastSeed()), false);
     menu.addSeparator();
     menu.addItem (6, "Reset window size");
+    if (hasAnimation) menu.addItem (8, "Animation", true, processor.isAnimationOn());
     menu.addItem (7, "Little Red Cabin " + processor.getName() + " " + juce::String (JucePlugin_VersionString), false);
 
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&anchor),
@@ -188,6 +207,7 @@ void EffectPluginEditor::showSettingsMenu (juce::Component& anchor)
                             }
                             if (r == 4) proc.getAB().copyActiveToOther();
                             if (r == 6) sp->setSize (logicalWidth, logicalHeight);
+                            if (r == 8) proc.setAnimationOn (! proc.isAnimationOn());
                             sp->header->refresh();
                         });
 }

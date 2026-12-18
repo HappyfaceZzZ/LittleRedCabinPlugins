@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100">
+  <path fill="#352019" d="M6 0 L144 0 Q150 0 150 6 L150 94 Q150 100 144 100 L6 100 Q0 100 0 94 L0 6 Q0 0 6 0 Z"/>
+  <path fill="#DF7959" d="M16 82 C30 36 51 24 74 37 Q94 51 127 13 C122 38 102 73 79 74 Q33 62 16 82 Z"/>
+  <path fill="#A1BD96" d="M16 82 C31 46 41 34 61 41 C89 51 91 66 127 13 Q126 40 135 50 C111 50 108 86 83 84 Q25 62 16 82 Z"/>
+  <path fill="#E9BF60" d="M16 82 C36 54 74 88 93 71 Q119 45 135 50 C113 51 104 89 78 85 Q28 71 16 82 Z"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M29 73 Q42 57 43 47"/>
+  <circle cx="29" cy="73" r="1.75" fill="#70472E"/>
+  <circle cx="43" cy="47" r="1.75" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M44 70 Q55 56 56 45"/>
+  <circle cx="44" cy="70" r="1.75" fill="#70472E"/>
+  <circle cx="56" cy="45" r="1.75" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M59 74 Q68 62 70 50"/>
+  <circle cx="59" cy="74" r="1.75" fill="#70472E"/>
+  <circle cx="70" cy="50" r="1.75" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M75 78 Q86 63 86 55"/>
+  <circle cx="75" cy="78" r="1.75" fill="#70472E"/>
+  <circle cx="86" cy="55" r="1.75" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M93 75 Q102 54 103 47"/>
+  <circle cx="93" cy="75" r="1.75" fill="#70472E"/>
+  <circle cx="103" cy="47" r="1.75" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="1.45" stroke-linecap="round" d="M112 59 Q119 42 118 34"/>
+  <circle cx="112" cy="59" r="1.75" fill="#70472E"/>
+  <circle cx="118" cy="34" r="1.75" fill="#70472E"/>
+  <path fill="#E9BF60" d="M84 11.03 Q85.14 20.72 93.69 23 Q85.71 24.14 84 34.97 Q82.29 24.71 74.31 23 Q82.29 21.29 84 11.03 Z"/>
+  <path fill="#A1BD96" d="M70 12.91 Q70.58 17.84 74.93 19 Q70.87 19.58 70 25.09 Q69.13 19.87 65.07 19 Q69.13 18.13 70 12.91 Z"/>
+</svg>

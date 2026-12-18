@@ -10,6 +10,7 @@
   <a href="Plugins/Chorus/README.md">Krusning</a> &nbsp;·&nbsp;
   <a href="Plugins/Delay/README.md">Eko</a> &nbsp;·&nbsp;
   <a href="Plugins/Saturator/README.md">Brasa</a> &nbsp;·&nbsp;
+  <a href="Plugins/Reverb/README.md">Norrsken</a> &nbsp;·&nbsp;
   <a href="Plugins/L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="Flora/README.md">FLORA</a>
 </p>
@@ -66,6 +67,19 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="Plugins/Reverb/README.md"><img src="docs/screenshots/norrsken-v4-aurora-100.png" alt="Norrsken"></a>
+      <h3><a href="Plugins/Reverb/README.md">Norrsken</a> <sup>under arbete</sup></h3>
+      En ambient-reverb med sex lägen som gör allt vackrare: <b>Shimmer</b>, <b>Bloom</b>, <b>Cloud</b>,
+      <b>Chorale</b>, <b>Swell</b> och <b>Echo</b>. Fem rattar (Decay, Size, Aurora, Air, Mix), en levande
+      svans, Freeze som fortsätter att skimra och ducking. Aurora-ratten för hela fönstret från dag till
+      en natt med rörligt norrsken. Fokusband, autogain, 18 förinställningar.
+      <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
+    </td>
+    <td width="50%" valign="top">
+    </td>
+  </tr>
 </table>
 
 ### På gång
@@ -84,6 +98,7 @@ Visual Studio). JUCE 8.0.18 laddas ned automatiskt av CMake.
 | Krusning | `build.bat` | `build\LRCChorus_artefacts\Release\VST3\Krusning.vst3` |
 | Eko | `build.bat` (samma bygge) | `build\LRCDelay_artefacts\Release\VST3\Eko.vst3` |
 | Brasa | `build.bat` (samma bygge) | `build\LRCSaturator_artefacts\Release\VST3\Brasa.vst3` |
+| Norrsken | `build.bat` (samma bygge) | `build\LRCReverb_artefacts\Release\VST3\Norrsken.vst3` |
 | L.U.P.P | `cmake -S Plugins\L.U.P.P -B Plugins\L.U.P.P\build -G Ninja -DCMAKE_BUILD_TYPE=Release` och sedan `cmake --build Plugins\L.U.P.P\build` | `Plugins\L.U.P.P\build\LUPP_artefacts\Release\VST3\L.U.P.P.vst3` |
 
 Installera genom att kopiera `.vst3`-mappen till `C:\Program Files\Common Files\VST3\`
@@ -103,13 +118,15 @@ Shared/          gemensam grund för effekterna
 Effects/Chorus/  Krusnings DSP, parametrar, förinställningar och editorer
 Effects/Delay/   Ekos (delay) DSP, parametrar, förinställningar och editorer
 Effects/Saturator/ Brasas (mättare) DSP, parametrar, förinställningar och editor
+Effects/Reverb/  Norrskens (reverb) DSP, parametrar, förinställningar och editor
 Plugins/
   Chorus/          VST3/Standalone-skal för Krusning
   Delay/           VST3/Standalone-skal för Eko
   Saturator/       VST3/Standalone-skal för Brasa
+  Reverb/          VST3/Standalone-skal för Norrsken
   L.U.P.P/         L.U.P.P, ett fristående CMake-projekt
 Flora/           designanteckningar för FLORA
-Tests/           tester för den gemensamma grunden, Krusning, Eko och Brasa
+Tests/           tester för den gemensamma grunden, Krusning, Eko, Brasa och Norrsken
 docs/            skärmdumpar
 ```
 

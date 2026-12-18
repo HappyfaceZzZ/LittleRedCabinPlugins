@@ -87,19 +87,23 @@ namespace lrc::ui
     public:
         IconButton (const juce::String& name, icons::Icon i) : juce::Button (name), icon (i) { setTooltip (name); }
         void setIcon (icons::Icon i) { icon = i; repaint(); }
-        void setColours (juce::Colour normal, juce::Colour over) { colour = normal; overColour = over; repaint(); }
+        // Fixed colours; without them the icon follows the current palette's text colours
+        void setColours (juce::Colour normal, juce::Colour over) { colour = normal; overColour = over; customColours = true; repaint(); }
         void setIconScale (float s) { scale = s; repaint(); }
         void paintButton (juce::Graphics& g, bool over, bool down) override
         {
             auto r = getLocalBounds().toFloat();
             const float s = juce::jmin (r.getWidth(), r.getHeight()) * scale;
-            auto c = isEnabled() ? (over || down ? overColour : colour) : colour.withAlpha (theme::disabledAlpha);
-            if (getToggleState()) c = overColour;
+            const auto normal = customColours ? colour : theme::textPrimary;
+            const auto hover = customColours ? overColour : theme::textSecondary;
+            auto c = isEnabled() ? (over || down ? hover : normal) : normal.withAlpha (theme::disabledAlpha);
+            if (getToggleState()) c = hover;
             icons::draw (g, icon, r.withSizeKeepingCentre (s, s).translated (0.0f, down ? 0.5f : 0.0f), c);
         }
     private:
         icons::Icon icon;
-        juce::Colour colour = theme::textPrimary, overColour = theme::textSecondary;
+        juce::Colour colour, overColour;
+        bool customColours = false;
         float scale = 0.62f;
     };
 

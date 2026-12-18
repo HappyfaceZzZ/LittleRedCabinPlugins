@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 
 # Little Red Cabin effects: shared foundation + Krusning (the chorus plugin; code names stay "Chorus") + Eko (the delay plugin; code names stay "Delay")
-# + Brasa (the saturator plugin; code names stay "Saturator").
+# + Brasa (the saturator plugin; code names stay "Saturator")
+# + Norrsken (the reverb plugin; code names stay "Reverb").
 # FLORA (the modular host) will be added to this project later; see Flora/README.md.
 project(LittleRedCabinEffects VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -49,6 +50,17 @@ else()
     target_compile_options(lrc_saturator_dsp PRIVATE -Wall -Wextra -O2)
 endif()
 
+add_library(lrc_reverb_dsp STATIC
+    Effects/Reverb/ReverbProcessor.cpp)
+target_include_directories(lrc_reverb_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(lrc_reverb_dsp PUBLIC cxx_std_20)
+set_target_properties(lrc_reverb_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(lrc_reverb_dsp PRIVATE /W4 /fp:fast /O2)
+else()
+    target_compile_options(lrc_reverb_dsp PRIVATE -Wall -Wextra -O2)
+endif()
+
 if(LRC_BUILD_TESTS)
     add_executable(ChorusDspTest Tests/ChorusDspTest.cpp)
     target_link_libraries(ChorusDspTest PRIVATE lrc_chorus_dsp)
@@ -56,10 +68,13 @@ if(LRC_BUILD_TESTS)
     target_link_libraries(DelayDspTest PRIVATE lrc_delay_dsp)
     add_executable(SaturatorDspTest Tests/SaturatorDspTest.cpp)
     target_link_libraries(SaturatorDspTest PRIVATE lrc_saturator_dsp)
+    add_executable(ReverbDspTest Tests/ReverbDspTest.cpp)
+    target_link_libraries(ReverbDspTest PRIVATE lrc_reverb_dsp)
     if(MSVC)
         target_compile_options(ChorusDspTest PRIVATE /W4)
         target_compile_options(DelayDspTest PRIVATE /W4)
         target_compile_options(SaturatorDspTest PRIVATE /W4)
+        target_compile_options(ReverbDspTest PRIVATE /W4)
     endif()
 endif()
 
@@ -119,7 +134,13 @@ juce_add_binary_data(LrcBrand
         Shared/Resources/modes/brasa-iron.svg
         Shared/Resources/modes/brasa-clip.svg
         Shared/Resources/modes/brasa-phone.svg
-        Shared/Resources/modes/brasa-saw.svg)
+        Shared/Resources/modes/brasa-saw.svg
+        Shared/Resources/modes/norrsken-shimmer.svg
+        Shared/Resources/modes/norrsken-bloom.svg
+        Shared/Resources/modes/norrsken-cloud.svg
+        Shared/Resources/modes/norrsken-chorale.svg
+        Shared/Resources/modes/norrsken-swell.svg
+        Shared/Resources/modes/norrsken-echo.svg)
 set_target_properties(LrcBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Shared JUCE-side sources (UI components, presets) and the Chorus UI. Listed once
@@ -350,4 +371,69 @@ if(LRC_BUILD_TESTS)
     target_compile_definitions(SaturatorScreenshots PRIVATE $<TARGET_PROPERTY:LRCSaturator,COMPILE_DEFINITIONS>)
     target_compile_features(SaturatorScreenshots PRIVATE cxx_std_20)
     target_link_libraries(SaturatorScreenshots PRIVATE LRCSaturator)
+endif()
+
+set(LRC_REVERB_UI_SOURCES
+    Effects/Reverb/ReverbVisualizer.cpp
+    Effects/Reverb/ReverbSky.cpp
+    Effects/Reverb/ReverbEditor.cpp)
+
+# ---------------------------------------------------------------------------
+# Norrsken (reverb) plugin. The product name is Norrsken; code names stay "Reverb".
+# The plugin / manufacturer codes and the bundle id identify the plugin in saved
+# projects: never change them once released.
+# ---------------------------------------------------------------------------
+juce_add_plugin(LRCReverb
+    COMPANY_NAME                "Little Red Cabin"
+    BUNDLE_ID                   com.LittleRedCabin.Reverb
+    PLUGIN_MANUFACTURER_CODE    Rsms
+    PLUGIN_CODE                 LcRv
+    FORMATS                     VST3 Standalone
+    PRODUCT_NAME                "Norrsken"
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    VST3_CATEGORIES             Fx Reverb
+    COPY_PLUGIN_AFTER_BUILD     ${LRC_COPY_AFTER_BUILD})
+
+target_sources(LRCReverb PRIVATE
+    Plugins/Reverb/PluginProcessor.cpp
+    ${LRC_SHARED_JUCE_SOURCES}
+    ${LRC_REVERB_UI_SOURCES})
+
+target_include_directories(LRCReverb PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_compile_definitions(LRCReverb PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(LRCReverb
+    PUBLIC
+        LrcFonts
+        LrcBrand
+        lrc_reverb_dsp
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+if(LRC_BUILD_TESTS)
+    add_executable(ReverbPluginTest Tests/ReverbPluginTest.cpp)
+    target_include_directories(ReverbPluginTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCReverb,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(ReverbPluginTest PRIVATE $<TARGET_PROPERTY:LRCReverb,COMPILE_DEFINITIONS>)
+    target_compile_features(ReverbPluginTest PRIVATE cxx_std_20)
+    target_link_libraries(ReverbPluginTest PRIVATE LRCReverb)
+
+    add_executable(ReverbScreenshots Tests/ReverbScreenshots.cpp)
+    target_include_directories(ReverbScreenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCReverb,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(ReverbScreenshots PRIVATE $<TARGET_PROPERTY:LRCReverb,COMPILE_DEFINITIONS>)
+    target_compile_features(ReverbScreenshots PRIVATE cxx_std_20)
+    target_link_libraries(ReverbScreenshots PRIVATE LRCReverb)
 endif()

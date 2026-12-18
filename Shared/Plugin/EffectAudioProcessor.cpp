@@ -230,6 +230,7 @@ namespace lrc::plugin
         root.setProperty ("randomIntensity", randomIntensity, nullptr);
         root.setProperty ("seed", juce::String ((juce::int64) seedCounter), nullptr);
         root.setProperty ("advancedOpen", advancedOpen, nullptr);
+        root.setProperty ("animation", animationOn, nullptr);
         root.setProperty ("editorW", editorSize.x, nullptr);
         root.setProperty ("editorH", editorSize.y, nullptr);
         if (auto xml = root.createXml()) copyXmlToBinary (*xml, dest);
@@ -252,6 +253,7 @@ namespace lrc::plugin
         randomIntensity = juce::jlimit (0.0f, 1.0f, (float) root.getProperty ("randomIntensity", 0.75f));
         seedCounter = (std::uint64_t) root.getProperty ("seed", "0").toString().getLargeIntValue();
         advancedOpen = (bool) root.getProperty ("advancedOpen", false);
+        animationOn = (bool) root.getProperty ("animation", true);
         editorSize = { (int) root.getProperty ("editorW", 1200), (int) root.getProperty ("editorH", 600) };
         ab.readState (root);
         presets.readState (root);

@@ -3,6 +3,7 @@
   <b>Krusning</b> &nbsp;·&nbsp;
   <a href="../Delay/README.md">Eko</a> &nbsp;·&nbsp;
   <a href="../Saturator/README.md">Brasa</a> &nbsp;·&nbsp;
+  <a href="../Reverb/README.md">Norrsken</a> &nbsp;·&nbsp;
   <a href="../L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="../../Flora/README.md">FLORA</a>
 </p>

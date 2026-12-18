@@ -20,6 +20,7 @@ namespace lrc::plugin
         EffectPluginEditor (EffectAudioProcessor&, juce::Colour accent, std::unique_ptr<ui::EffectEditorBody> body);
         ~EffectPluginEditor() override;
 
+        void paint (juce::Graphics&) override;
         void resized() override;
         bool keyPressed (const juce::KeyPress&) override;
 
@@ -41,6 +42,16 @@ namespace lrc::plugin
             });
         }
 
+        // Optional backdrop behind the whole window, in logical 1200 x 600 coordinates. It
+        // runs first in every paint pass (the header, body and footer paint over it), so an
+        // effect that changes the palette for its window applies it here.
+        using Backdrop = std::function<void (juce::Graphics&, juce::Rectangle<float>)>;
+        void setBackdrop (Backdrop b) { backdrop = std::move (b); repaint(); }
+        // Shows "Animation" in the settings menu (effects with moving decoration)
+        void setHasAnimation (bool b) { hasAnimation = b; }
+        // Repaints the whole window, every part of it (after a palette change)
+        void repaintEverything();
+
     private:
         void showPresetMenu();
         void showSettingsMenu (juce::Component& anchor);
@@ -55,7 +66,8 @@ namespace lrc::plugin
         std::unique_ptr<ui::PluginFooter> footer;
         juce::TooltipWindow tooltips { this, 700 };
         std::unique_ptr<juce::AlertWindow> saveDialog;
-        bool sizeRestored = false;
+        bool sizeRestored = false, hasAnimation = false;
+        Backdrop backdrop;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EffectPluginEditor)
     };

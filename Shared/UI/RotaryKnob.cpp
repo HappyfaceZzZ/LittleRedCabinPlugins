@@ -142,10 +142,17 @@ namespace lrc::ui
         else if (layout == Layout::below)
         {
             const auto textArea = getValueArea();
-            const auto nameFont = theme::caps (labelSize, 0.16f);
-            const auto valueFont = theme::caps (labelSize, 0.10f, false);
             const juce::String valueText = getValueText().toUpperCase();
-            const float gap = labelSize * 1.1f;
+            // A long name and value shrink a little to fit the knob's width
+            float size = labelSize;
+            {
+                const float w = theme::textWidth (theme::caps (size, 0.16f), label) + size * 1.1f
+                              + theme::textWidth (theme::caps (size, 0.10f, false), valueText);
+                if (w > textArea.getWidth() - 4.0f) size = juce::jmax (labelSize * 0.75f, size * (textArea.getWidth() - 4.0f) / w);
+            }
+            const auto nameFont = theme::caps (size, 0.16f);
+            const auto valueFont = theme::caps (size, 0.10f, false);
+            const float gap = size * 1.1f;
             const float wName = theme::textWidth (nameFont, label), wValue = theme::textWidth (valueFont, valueText);
             const float total = wName + gap + wValue;
             float x = textArea.getCentreX() - total * 0.5f;

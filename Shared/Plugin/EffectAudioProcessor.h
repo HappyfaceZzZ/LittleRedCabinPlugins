@@ -95,6 +95,9 @@ namespace lrc::plugin
 
         bool isAdvancedOpen() const noexcept { return advancedOpen; }
         void setAdvancedOpen (bool b) { advancedOpen = b; }
+        // Moving decoration in the window (effects that have any); a user setting
+        bool isAnimationOn() const noexcept { return animationOn; }
+        void setAnimationOn (bool b) { animationOn = b; }
         juce::Point<int> getEditorSize() const noexcept { return editorSize; }
         void setEditorSize (juce::Point<int> s) { editorSize = s; }
 
@@ -121,7 +124,7 @@ namespace lrc::plugin
         int randomProfile = 0;
         float randomIntensity = 0.75f;
         std::uint64_t seedCounter = 0;
-        bool advancedOpen = false;
+        bool advancedOpen = false, animationOn = true;
         juce::Point<int> editorSize { 1200, 600 };
 
         void copyParametersToDsp() noexcept;

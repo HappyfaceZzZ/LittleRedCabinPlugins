@@ -98,7 +98,9 @@ int main (int argc, char** argv)
     const juce::StringArray delayNames { "Algorithm", "Time", "Feedback", "Tone", "Mod", "Width", "Mix", "Sync", "Division",
                                          "Offset", "Low Cut", "High Cut", "Drive", "Duck", "Release", "Diffusion", "Freeze" };
     const juce::StringArray saturatorNames { "Type", "Drive", "Tone", "Dynamics", "Mix", "Low Cut", "High Cut", "Bias" };
-    juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : desc.name == "Brasa" ? saturatorNames : chorusNames;
+    const juce::StringArray reverbNames { "Mode", "Decay", "Size", "Aurora", "Air", "Mix", "Pre-delay", "Low Cut", "Duck", "Freeze" };
+    juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : desc.name == "Brasa" ? saturatorNames
+                                    : desc.name == "Norrsken" ? reverbNames : chorusNames;
     expectedNames.addArray (juce::StringArray { "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass", "Delta" });
     for (auto& n : expectedNames)
         check ("parameter exists: " + n, names.contains (n));

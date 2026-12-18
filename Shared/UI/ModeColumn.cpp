@@ -21,7 +21,7 @@ namespace lrc::ui
         {
             g.setColour (theme::surfaceRaised);
             g.fillRoundedRectangle (r, theme::radius + 2.0f);
-            g.setColour (theme::espresso);
+            g.setColour (theme::textPrimary);   // (espresso by day; light at night)
             g.drawRoundedRectangle (r.reduced (0.75f), theme::radius + 2.0f, 1.5f);
         }
         else if (highlighted)

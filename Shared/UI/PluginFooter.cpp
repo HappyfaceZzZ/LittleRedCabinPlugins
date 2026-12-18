@@ -83,7 +83,7 @@ namespace lrc::ui
 
     void PluginFooter::paint (juce::Graphics& g)
     {
-        g.fillAll (theme::espresso);
+        g.fillAll (theme::footer);
         g.setColour (theme::displayLine);
         for (int x : dividers) g.fillRect ((float) x, 14.0f, 1.0f, (float) getHeight() - 28.0f);
 

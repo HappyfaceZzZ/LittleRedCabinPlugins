@@ -15,34 +15,116 @@
 
 namespace lrc::ui::theme
 {
-    // --- Surfaces ----------------------------------------------------------------------
-    inline const juce::Colour background       { 0xfff7efdf };   // warm ivory
-    inline const juce::Colour surface          { 0xfff2e8d6 };   // secondary surface
-    inline const juce::Colour surfaceRaised    { 0xfffbf6ec };   // keys, cards
-    inline const juce::Colour surfaceSunken    { 0xffeadfca };   // value boxes, tracks
-    inline const juce::Colour espresso         { 0xff38231c };   // knobs, selected keys, footer
-    inline const juce::Colour display          { 0xff352019 };   // visualization background
-    inline const juce::Colour divider          { 0xffb9aa96 };
-    inline const juce::Colour hairline         { 0xffd8c9b2 };   // lighter dividers on ivory
+    // --- Palette -----------------------------------------------------------------------
+    // The colours that set the light: surfaces, text and display details. The accents
+    // below never change. Every effect paints in the daylight palette; an effect may
+    // change the current palette for its own window (Norrsken turns night with its
+    // Aurora knob): its window applies its palette at the start of every paint pass,
+    // on the message thread, so each window paints in its own colours.
+    struct Palette
+    {
+        // Surfaces
+        juce::Colour background, surface, surfaceRaised, surfaceSunken;
+        juce::Colour espresso;     // knobs, selected keys
+        juce::Colour footer;       // the footer bar (espresso in daylight)
+        juce::Colour display;      // visualization background
+        juce::Colour divider, hairline;
+        // Text
+        juce::Colour textPrimary, textSecondary, textOnDark, textOnDarkDim, textOnDarkFaint;
+        // Details
+        juce::Colour motifInk, displayGrid, displayLine, meterTrack;
+    };
+
+    inline Palette dayPalette()
+    {
+        return {
+            juce::Colour (0xfff7efdf),   // background: warm ivory
+            juce::Colour (0xfff2e8d6),   // surface: secondary surface
+            juce::Colour (0xfffbf6ec),   // surfaceRaised: keys, cards
+            juce::Colour (0xffeadfca),   // surfaceSunken: value boxes, tracks
+            juce::Colour (0xff38231c),   // espresso: knobs, selected keys
+            juce::Colour (0xff38231c),   // footer
+            juce::Colour (0xff352019),   // display
+            juce::Colour (0xffb9aa96),   // divider
+            juce::Colour (0xffd8c9b2),   // hairline: lighter dividers on ivory
+            juce::Colour (0xff35231c),   // textPrimary: on ivory  (contrast 13:1)
+            juce::Colour (0xff756354),   // textSecondary: on ivory  (contrast 5.3:1)
+            juce::Colour (0xfff7efdf),   // textOnDark: on espresso
+            juce::Colour (0xffc8b49e),   // textOnDarkDim: on espresso (contrast 7:1)
+            juce::Colour (0xff8c7464),   // textOnDarkFaint: axis labels, grid text
+            juce::Colour (0xff70472e),   // motifInk: ink lines inside the linocut motifs
+            juce::Colour (0xff4b3329),   // displayGrid
+            juce::Colour (0xff5d4337),   // displayLine
+            juce::Colour (0xff4a3128),   // meterTrack
+        };
+    }
+
+    // --- Surfaces (the current palette) --------------------------------------------------
+    inline juce::Colour background       = dayPalette().background;
+    inline juce::Colour surface          = dayPalette().surface;
+    inline juce::Colour surfaceRaised    = dayPalette().surfaceRaised;
+    inline juce::Colour surfaceSunken    = dayPalette().surfaceSunken;
+    inline juce::Colour espresso         = dayPalette().espresso;
+    inline juce::Colour footer           = dayPalette().footer;
+    inline juce::Colour display          = dayPalette().display;
+    inline juce::Colour divider          = dayPalette().divider;
+    inline juce::Colour hairline         = dayPalette().hairline;
 
     // --- Text ---------------------------------------------------------------------------
-    inline const juce::Colour textPrimary      { 0xff35231c };   // on ivory  (contrast 13:1)
-    inline const juce::Colour textSecondary    { 0xff756354 };   // on ivory  (contrast 5.3:1)
-    inline const juce::Colour textOnDark       { 0xfff7efdf };   // on espresso
-    inline const juce::Colour textOnDarkDim    { 0xffc8b49e };   // on espresso (contrast 7:1)
-    inline const juce::Colour textOnDarkFaint  { 0xff8c7464 };   // axis labels, grid text
+    inline juce::Colour textPrimary      = dayPalette().textPrimary;
+    inline juce::Colour textSecondary    = dayPalette().textSecondary;
+    inline juce::Colour textOnDark       = dayPalette().textOnDark;
+    inline juce::Colour textOnDarkDim    = dayPalette().textOnDarkDim;
+    inline juce::Colour textOnDarkFaint  = dayPalette().textOnDarkFaint;
 
-    // --- Accents ------------------------------------------------------------------------
+    // --- Accents (never change) ---------------------------------------------------------
     // (the website palette: sage, coral and gold)
-    inline const juce::Colour sage             { 0xffa1bd96 };
-    inline const juce::Colour terracotta       { 0xffdf7959 };
-    inline const juce::Colour mustard          { 0xffe9bf60 };
-    inline const juce::Colour motifInk         { 0xff70472e };   // ink lines inside the linocut motifs
+    inline const juce::Colour sage       { 0xffa1bd96 };
+    inline const juce::Colour terracotta { 0xffdf7959 };
+    inline const juce::Colour mustard    { 0xffe9bf60 };
 
+    inline juce::Colour motifInk         = dayPalette().motifInk;
     // Display details
-    inline const juce::Colour displayGrid      { 0xff4b3329 };
-    inline const juce::Colour displayLine      { 0xff5d4337 };
-    inline const juce::Colour meterTrack       { 0xff4a3128 };
+    inline juce::Colour displayGrid      = dayPalette().displayGrid;
+    inline juce::Colour displayLine      = dayPalette().displayLine;
+    inline juce::Colour meterTrack       = dayPalette().meterTrack;
+
+    // Makes `p` the current palette (message thread, at the start of a paint pass).
+    inline void applyPalette (const Palette& p)
+    {
+        background = p.background; surface = p.surface; surfaceRaised = p.surfaceRaised; surfaceSunken = p.surfaceSunken;
+        espresso = p.espresso; footer = p.footer; display = p.display; divider = p.divider; hairline = p.hairline;
+        textPrimary = p.textPrimary; textSecondary = p.textSecondary; textOnDark = p.textOnDark;
+        textOnDarkDim = p.textOnDarkDim; textOnDarkFaint = p.textOnDarkFaint;
+        motifInk = p.motifInk; displayGrid = p.displayGrid; displayLine = p.displayLine; meterTrack = p.meterTrack;
+    }
+
+    // Between two palettes. Text never blends (a half-way text colour can vanish into a
+    // half-way surface): it switches at the half-way point.
+    inline Palette mixPalettes (const Palette& a, const Palette& b, float t)
+    {
+        t = juce::jlimit (0.0f, 1.0f, t);
+        const auto m = [t] (juce::Colour x, juce::Colour y) { return x.interpolatedWith (y, t); };
+        const auto& text = t < 0.5f ? a : b;
+        return { m (a.background, b.background), m (a.surface, b.surface), m (a.surfaceRaised, b.surfaceRaised),
+                 m (a.surfaceSunken, b.surfaceSunken), m (a.espresso, b.espresso), m (a.footer, b.footer),
+                 m (a.display, b.display), m (a.divider, b.divider), m (a.hairline, b.hairline),
+                 text.textPrimary, text.textSecondary, text.textOnDark, text.textOnDarkDim, text.textOnDarkFaint,
+                 m (a.motifInk, b.motifInk), m (a.displayGrid, b.displayGrid), m (a.displayLine, b.displayLine),
+                 m (a.meterTrack, b.meterTrack) };
+    }
+
+    // WCAG contrast ratio of two opaque colours (1 .. 21)
+    inline float contrast (juce::Colour a, juce::Colour b)
+    {
+        const auto lum = [] (juce::Colour c)
+        {
+            const auto lin = [] (float v) { return v <= 0.04045f ? v / 12.92f : std::pow ((v + 0.055f) / 1.055f, 2.4f); };
+            return 0.2126f * lin (c.getFloatRed()) + 0.7152f * lin (c.getFloatGreen()) + 0.0722f * lin (c.getFloatBlue());
+        };
+        const float la = lum (a), lb = lum (b);
+        return (juce::jmax (la, lb) + 0.05f) / (juce::jmin (la, lb) + 0.05f);
+    }
 
     inline constexpr float radius = 3.0f;        // keys, value boxes
     inline constexpr float cardRadius = 8.0f;    // compact modules, displays

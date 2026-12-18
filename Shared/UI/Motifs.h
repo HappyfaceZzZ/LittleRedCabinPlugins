@@ -228,6 +228,51 @@ namespace lrc::ui::motifs
                juce::AffineTransform::translation (0.0f, 1.5f * rise).followedBy (t));
     }
 
+    // Norrsken: a northern-lights curtain (the chosen artwork, Shared/Resources/brand/source/
+    // Norrsken) in the emblem's 150 x 100 units: a terracotta crown, a sage body and a gold
+    // lower edge with ink rays ending in dots, and two stars above. `tide` / `swell` make the
+    // curtain ripple and stretch a little with the sound, and the stars twinkle.
+    inline void norrskenAurora (juce::Graphics& g, const juce::AffineTransform& t, juce::Colour crown,
+                                juce::Colour body, juce::Colour edge, float tide = 0.0f, float swell = 0.0f)
+    {
+        const float k = tide * swell;
+        const auto wave = juce::AffineTransform::shear (0.05f * k, 0.0f).translated (-0.05f * k * 80.0f, 0.0f)
+                              .followedBy (juce::AffineTransform::scale (1.0f, 1.0f + 0.05f * swell, 75.0f, 82.0f)).followedBy (t);
+        paint (g, "M16 82C30 36 51 24 74 37Q94 51 127 13C122 38 102 73 79 74Q33 62 16 82Z", crown, wave);
+        paint (g, "M16 82C31 46 41 34 61 41C89 51 91 66 127 13Q126 40 135 50C111 50 108 86 83 84Q25 62 16 82Z", body, wave);
+        paint (g, "M16 82C36 54 74 88 93 71Q119 45 135 50C113 51 104 89 78 85Q28 71 16 82Z", edge, wave);
+        ink (g, "M29 73Q42 57 43 47", 1.45f, wave);
+        ink (g, "M44 70Q55 56 56 45", 1.45f, wave);
+        ink (g, "M59 74Q68 62 70 50", 1.45f, wave);
+        ink (g, "M75 78Q86 63 86 55", 1.45f, wave);
+        ink (g, "M93 75Q102 54 103 47", 1.45f, wave);
+        ink (g, "M112 59Q119 42 118 34", 1.45f, wave);
+        for (auto [x, y] : { std::pair { 29.0f, 73.0f }, { 43.0f, 47.0f }, { 44.0f, 70.0f }, { 56.0f, 45.0f },
+                             { 59.0f, 74.0f }, { 70.0f, 50.0f }, { 75.0f, 78.0f }, { 86.0f, 55.0f },
+                             { 93.0f, 75.0f }, { 103.0f, 47.0f }, { 112.0f, 59.0f }, { 118.0f, 34.0f } })
+            dot (g, x, y, 1.75f, wave);
+        const float twinkle = 1.0f + 0.12f * swell * (0.5f + 0.5f * tide);
+        paint (g, "M84 11.03Q85.14 20.72 93.69 23Q85.71 24.14 84 34.97Q82.29 24.71 74.31 23Q82.29 21.29 84 11.03Z",
+               edge, juce::AffineTransform::scale (twinkle, twinkle, 84.0f, 23.0f).followedBy (t));
+        paint (g, "M70 12.91Q70.58 17.84 74.93 19Q70.87 19.58 70 25.09Q69.13 19.87 65.07 19Q69.13 18.13 70 12.91Z",
+               body, juce::AffineTransform::scale (2.0f - twinkle, 2.0f - twinkle, 70.0f, 19.0f).followedBy (t));
+    }
+
+    // The Norrsken emblem: the aurora curtain and two stars on a dark tile (150 x 100 units)
+    inline void norrskenEmblem (juce::Graphics& g, juce::Rectangle<float> r, float tide = 0.0f, float swell = 0.0f,
+                                float cornerRadius = 4.0f)
+    {
+        const float s = juce::jmin (r.getWidth() / 150.0f, r.getHeight() / 100.0f);
+        const auto tile = juce::Rectangle<float> (150.0f * s, 100.0f * s).withCentre (r.getCentre());
+        g.setColour (theme::display);
+        g.fillRoundedRectangle (tile, cornerRadius);
+
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion (tile.getSmallestIntegerContainer());
+        const auto t = juce::AffineTransform::scale (s).translated (tile.getX(), tile.getY());
+        norrskenAurora (g, t, theme::terracotta, theme::sage, theme::mustard, tide, swell);
+    }
+
     // Mode pictures (ModeColumn) are drawn in 200 x 200 units; this fits them into `r`
     inline juce::AffineTransform fitSquare (juce::Rectangle<float> r)
     {

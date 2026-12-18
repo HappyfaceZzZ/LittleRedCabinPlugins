@@ -30,8 +30,6 @@ namespace lrc::ui
         rm.randomize = [this] { if (model.randomize) model.randomize(); refresh(); };
         randomizer = std::make_unique<RandomizeControl> (std::move (rm));
         addAndMakeVisible (*randomizer);
-        prevButton.setColours (theme::textPrimary, theme::textSecondary);
-        nextButton.setColours (theme::textPrimary, theme::textSecondary);
         refresh();
         startTimerHz (8);
     }
