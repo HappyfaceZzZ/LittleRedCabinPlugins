@@ -102,7 +102,7 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
 
 - **Classic**: tre röster med sinus-LFO och upp till 5 ms sving. Mjuk 9.5 kHz-dämpning i wet-vägen
   och full feedback. Den klassiska BBD-liknande chorusen.
-- **Ensemble**: byggd efter Boss CE-1 Chorus Ensemble. En enda BBD-röst som sveper
+- **Ensemble**: i andan av en klassisk ensemble-pedal från 70-talet. En enda BBD-röst som sveper
   1,8–4,3 ms (vid Delay 14 ms och Depth 50 %) med triangel-LFO. Röstens filter är anpassat efter
   pedalen i läget med två pedaler: −6 dB vid 6 kHz, −10 dB vid 8 kHz och −18 dB vid 12 kHz. Där
   finns alltså kvar lite luft ovanför 8 kHz. Röstens lågcut ligger vid 160 Hz, och det direkta
@@ -113,7 +113,7 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
   pedaler bredvid varandra, där höger sidas LFO ligger en kvarts varv efter vänster. På
   originalet styr Intensity-ratten LFO-hastigheten (0,4–2,9 Hz), här Rate. "Ensemble Pedal"
   (Rate 1,85 Hz, Depth 50 %, Mix 100 %, Spread 100 %) motsvarar Intensity 5.
-- **Dimension**: byggd efter Roland SDD-320 Dimension D. Två BBD-röster i exakt motfas
+- **Dimension**: i andan av en klassisk rackmonterad stereochorus från 80-talet. Två BBD-röster i exakt motfas
   med triangel-LFO och ett brant filter (rakt till 8 kHz). Varje sida får sin röst plus den andra
   rösten inverterad och svagare (V = a − k·b, H = b − k·a), och sidosignalen högpassas
   (24 dB/okt vid 150 Hz) så att basen förblir mono. Ger bredd med nästan ingen
@@ -122,17 +122,17 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
   knapp hoppar inte ur när du trycker på en annan. Med någon knapp intryckt följer Rate, Depth,
   Delay, Feedback och Spread apparatens uppmätta inställningar (de rattarna blir grå), och Mix 50 %
   ger apparatens balans mellan torrt och vått. Alla 15 kombinationer är uppmätta. De ger 8 olika
-  ljud, precis som på UAD:s modell: 1+2 låter som 1, 3+4 som 4, och 1 eller 2 tillsammans med 3
+  ljud, precis som på originalet: 1+2 låter som 1, 3+4 som 4, och 1 eller 2 tillsammans med 3
   eller 4 svänger i 0,36 Hz. Utan någon knapp intryckt styr rattarna. Förinställningarna
   "Dimension 1" till "Dimension 4" trycker in var sin knapp.
 
 Ensemble och Dimension är inställda efter mätningar, inte kretssimulerade. Samma vita brus kördes
-genom UAD:s modeller Brigade Chorus (CE-1) och Studio D Chorus (Dimension D) och genom Krusning
-(`LrcMeasure` och `tools/measure.py`, se testverktygen ovan). Fördröjningskurvor, LFO-form och hastighet,
+genom referensmodeller av originalen och genom Krusning (`LrcMeasure` och `tools/measure.py`, se
+testverktygen ovan). Fördröjningskurvor, LFO-form och hastighet,
 filterkurvor, motfas och korsröst stämmer inom några tiondels millisekunder och dB. Ensemble följer nu
 pedalens tvåpedalsläge (Dual), med rösten starkare än det direkta ljudet. Den totala nivån är
 normerad till ungefär samma som insignalen, som för de andra algoritmerna. För Dimension-knapparna stämmer fördröjning, hastighet, L/R-korrelation och
-monoförlust med UAD:s modell. Kombinationerna med knapp 4 är ungefär 3 dB våtare än modellen,
+monoförlust med referensen. Kombinationerna med knapp 4 är ungefär 3 dB våtare än referensen,
 eftersom de annars inte blir lika breda.
 
 Byte av algoritm görs med en 40 ms equal-power-övertoning, och bypass med en 20 ms ramp. Alla tre

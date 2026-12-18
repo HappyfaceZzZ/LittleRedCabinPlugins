@@ -9,7 +9,7 @@
 
 # L.U.P.P — Level, Unity & Precision Plugin
 
-![L.U.P.P](docs/images/lupp-hero-3.png)
+![L.U.P.P](docs/images/lupp-hero-4.png)
 
 Från **Little Red Cabin**. Ett referens- och A/B-plugin för mix och mastring. Lägg det sist på master-bussen, dra in referenslåtar och växla mellan din mix (A) och referensen (B) med matchad loudness. Det är en lupp för din mix.
 
@@ -17,7 +17,7 @@ Looken är varm och platt: en elfenbensvit kropp med mörkbruna skärmar, hårfi
 
 ## Sidor
 
-![Alla sidor](docs/images/lupp-overview-3.png)
+![Alla sidor](docs/images/lupp-overview-4.png)
 
 Analysytan har sju flikar. Bandisoleringen (dra i en frekvensgraf) fungerar på alla frekvenssidor, och A är alltid salviagrön och B terrakotta.
 
@@ -25,7 +25,7 @@ Analysytan har sju flikar. Bandisoleringen (dra i en frekvensgraf) fungerar på 
 |---|---|
 | **Compare** | Jämför mixen med referensen (eller korridoren) i sju band: ton, bredd, dynamik och fas (med frekvensen för en smal fasdipp, så att den inte låter som att hela bandet är ur fas). Ger en matchningspoäng och konkreta förslag i klartext, till exempel "Add about 2.1 dB in the High mids (1.5k-5k Hz)" |
 | **Playback** | Vågform för referensen med mixens toppar ovanpå, fyra cue-punkter, loopregion, zoom och short-term-loudness för A och B under vågformen |
-| **Spectrum** | Spektrumet i Pro-Q-stil: överlagrat eller separat, snitt eller live, korridor, B vs A |
+| **Spectrum** | Ett mjukt, högupplöst spektrum: överlagrat eller separat, snitt eller live, korridor, B vs A |
 | **Correlation** | Faskorrelation per band för A och B (rött där mixen är ur fas), korrelation för hela signalen, förlust vid mononedmixning och svagaste bandet |
 | **Stereo Image** | Spectral pan (vänster/höger per band), stereobredd per band eller mid/side-spektrum, vektorskop för A och B |
 | **Dynamics** | PSR över tid för A och B, banddynamik (hur mycket varje band rör sig, lägre = mer komprimerat), PSR/PLR/LRA |
@@ -69,7 +69,7 @@ Spotifys regler kommer från Spotify själva: −14 LUFS, höjning bara upp till
 - [x] Allt sparas i projektet, och loudness-analysen cachas tills filen ändras
 - [x] `Scripts/LUPP_ToggleAB.lua`: ett REAPER-script som växlar A/B från ett globalt kortkommando
 
-### Spektrumanalysator (i Pro-Q-stil)
+### Spektrumanalysator
 - [x] Logaritmisk frekvensaxel 20 Hz–20 kHz, fyllda kurvor, tilt (0/3/4,5/6 dB/okt) och utjämning (1/12, 1/6 eller 1/3 oktav)
 - [x] **Överlagrat:** A och B i samma graf. Ytan mellan dem färgas terrakotta där referensen har mer energi och salviagrön där mixen har mer
 - [x] **Separat:** A överst, referenserna under

@@ -106,7 +106,7 @@ d.text((146, 600), "Reference your mix.", font=font("Inter-SemiBold", 60), fill=
 d.text((146, 678), "See exactly what to change.", font=font("Inter-SemiBold", 60), fill=TEXT)
 fp = font("Inter-SemiBold", 26)
 rows = [(("A/B with loudness match", CYAN), ("Band by band compare", MAGENTA)),
-        (("Pro-Q style analyser", CYAN), ("Blind test", MAGENTA)),
+        (("Precision spectrum analyser", CYAN), ("Blind test", MAGENTA)),
         (("True peak + streaming preview", CYAN), ("Loops + cues", MAGENTA))]
 for r_i, row in enumerate(rows):
     x = 146
@@ -123,7 +123,7 @@ c.convert("RGB").save(f"{OUT}/LUPP_hero.png")
 # ---------------------------------------------------------------------------
 features = [
     ("feature_compare", "01_compare", PAGE, "Compare", "Seven bands. Tone, width, dynamics and phase.\nA match score and what to do about it, in plain words.", CYAN),
-    ("feature_spectrum", "03_spectrum_corridor", GRAPH, "Spectrum", "Your mix against up to four references, or the average\nof all of them. Level matched, Pro-Q style.", MAGENTA),
+    ("feature_spectrum", "03_spectrum_corridor", GRAPH, "Spectrum", "Your mix against up to four references, or the average\nof all of them. Level matched, smooth and precise.", MAGENTA),
     ("feature_band", "04_band_solo", GRAPH, "Isolate any band", "Drag across the graph to solo or mute a range.\nA/B inside the band and read B vs A in dB.", CYAN),
     ("feature_playback", "05_playback", PAGE, "Playback", "Cue points, seamless loops and your mix's peaks\non top of the reference waveform.", MAGENTA),
     ("feature_stereo", "07_stereo", PAGE, "Stereo image", "Left/right balance and width per band,\nplus a vectorscope for both sides.", CYAN),

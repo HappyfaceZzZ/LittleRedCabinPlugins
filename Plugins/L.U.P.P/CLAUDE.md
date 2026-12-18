@@ -63,7 +63,7 @@ python tools/compose.py <outdir> <promo_out>
   (`01_compare.png` .. `11_blind.png`, editor 1440x940).
 - `tools/synth_songs.py` synthesizes demo songs. `tools/compose.py` builds the hero, feature and overview
   images (it needs Inter fonts; the path is set in `FONTS`).
-- `docs/images/lupp-hero-3.png` and `lupp-overview-3.png` are used by the README (renamed from hero/overview so GitHub's image cache cannot show an old version; give them a new name again if they change).
+- `docs/images/lupp-hero-4.png` and `lupp-overview-4.png` are used by the README (renamed from hero/overview so GitHub's image cache cannot show an old version; give them a new name again if they change).
 - **Look at the screenshots after every UI change.** That is how layout bugs get caught.
 
 ## Architecture
@@ -88,7 +88,7 @@ Source/
   ui/BandController.*   band isolation gestures on every frequency graph
   ui/GraphUtils.h       graph drawing helpers (namespace graph)
   ui/Pages.*            PageTabs, Compare, Playback, Correlation, Stereo Image, Dynamics, Loudness
-  ui/AnalyserPanel.*    Spectrum page (Pro-Q style: overlay/split, live/average, tilt, smoothing, corridor)
+  ui/AnalyserPanel.*    Spectrum page (smooth filled curves: overlay/split, live/average, tilt, smoothing, corridor)
   ui/Overlays.*         BlindTestPanel, HelpOverlay
   ui/Theme.h            the look: palette, embedded fonts, drawKey(), LookAndFeel
 Resources/fonts/        Inter + JetBrains Mono (SIL OFL, licenses included)

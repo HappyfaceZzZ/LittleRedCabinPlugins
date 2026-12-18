@@ -57,7 +57,7 @@ it only measures while the input is playing and holds its correction while the r
 out, so a stopping input neither pumps the level nor lifts the tail. A chain-level auto gain
 should do the same as soon as any module in the chain has a long tail.
 
-Full Saturn-style multiband (2-6 bands with their own settings) is intentionally not part of
+Full multiband (2-6 bands with their own settings) is intentionally not part of
 this: it multiplies the parameters per effect. If it is wanted later, FLORA can build it as a
 "split" node (N-way LR4 split with parallel sub-chains), reusing FocusBand's filters.
 

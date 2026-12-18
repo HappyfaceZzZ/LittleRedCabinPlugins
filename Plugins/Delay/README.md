@@ -20,19 +20,19 @@ Algoritmen väljs med bilder i kolumnen till vänster, som i Krusning: en stor b
 algoritmen och en liten bild per algoritm att klicka på. Freeze sitter under den stora bilden.
 Bilderna ligger som SVG i `Shared/Resources/modes` och är inbäddade i pluginet.
 
-![Eko](../../docs/screenshots/eko-v4-tape.png)
+![Eko](../../docs/screenshots/eko-v5-tape.png)
 
 | Digital, ping-pong | Diffuse | Avancerat läge |
 |---|---|---|
-| ![Digital](../../docs/screenshots/eko-v4-digital.png) | ![Diffuse](../../docs/screenshots/eko-v4-diffuse.png) | ![Avancerat](../../docs/screenshots/eko-v4-advanced.png) |
+| ![Digital](../../docs/screenshots/eko-v5-digital.png) | ![Diffuse](../../docs/screenshots/eko-v5-diffuse.png) | ![Avancerat](../../docs/screenshots/eko-v5-advanced.png) |
 
 | Fokusband | Freeze | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/eko-v4-band.png) | ![Freeze](../../docs/screenshots/eko-v4-frozen.png) | ![Kompakt](../../docs/screenshots/eko-v4-compact.png) |
+| ![Band](../../docs/screenshots/eko-v5-band.png) | ![Freeze](../../docs/screenshots/eko-v5-frozen.png) | ![Kompakt](../../docs/screenshots/eko-v5-compact.png) |
 
 | Filtervyn (1.1) | Shimmer: Shift +12 och M/S (1.1) |
 |---|---|
-| ![Filter](../../docs/screenshots/eko-v4-filter.png) | ![Shimmer](../../docs/screenshots/eko-v4-shimmer.png) |
+| ![Filter](../../docs/screenshots/eko-v5-filter.png) | ![Shimmer](../../docs/screenshots/eko-v5-shimmer.png) |
 
 ## Bygga
 

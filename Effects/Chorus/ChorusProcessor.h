@@ -4,12 +4,12 @@
 //
 //   Classic    3 voices, sine LFOs at slightly different rates, gentle built-in
 //              high-frequency roll-off, optional analog colour, full feedback.
-//   Ensemble   after the Boss CE-1 Chorus Ensemble: one bucket-brigade voice (around
+//   Ensemble   in the spirit of a classic 70s ensemble pedal: one bucket-brigade voice (around
 //              3 ms) swept by a triangle-like LFO, the dark band limit of a BBD, and the
 //              pedal's own output on each side: the direct sound plus the voice, the voice
 //              the louder of the two. With Spread up the right side's LFO runs a quarter
 //              cycle from the left one, like two pedals side by side.
-//   Dimension  after the Roland SDD-320 Dimension D: two bucket-brigade voices
+//   Dimension  in the spirit of a classic 80s rack stereo chorus: two bucket-brigade voices
 //              swept in exact anti-phase by one triangle-like LFO, each band-limited
 //              like a BBD, a mid/side output matrix whose side signal is high-passed
 //              (bass stays centred) and little feedback. In mono the two voices' pitch
@@ -38,10 +38,10 @@ namespace lrc::chorus
     inline constexpr int maxVoices = 6;
 
     // What a combination of Dimension buttons sets. Measured with white noise on a
-    // modelled SDD-320 (UADx Studio D Chorus, all 15 combinations; LrcMeasure and
-    // tools/measure.py). The combinations reduce to eight sounds: the lowest button
-    // picks the delay range (1, else 2, else 3/4), 1 or 2 together with 3 or 4 runs the
-    // LFO at 0.36 Hz, and 4 makes the cross-fed second voice almost as loud as the first.
+    // reference model of the unit (all 15 combinations; LrcMeasure and tools/measure.py).
+    // The combinations reduce to eight sounds: the lowest button picks the delay range
+    // (1, else 2, else 3/4), 1 or 2 together with 3 or 4 runs the LFO at 0.36 Hz, and 4
+    // makes the cross-fed second voice almost as loud as the first.
     struct DimensionButtonSetting
     {
         float rateHz, centreMs, excursionMs;

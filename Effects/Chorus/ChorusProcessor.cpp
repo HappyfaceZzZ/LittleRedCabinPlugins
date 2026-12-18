@@ -30,8 +30,8 @@ namespace lrc::chorus
             0.0f,
             0.0f, 0.0f, -1.0f };
 
-        // After the Boss CE-1: one MN3002 bucket-brigade line, the chorus circuit of the
-        // JC-120. Measured on a modelled unit (white noise, tools/measure.py): the voice
+        // In the spirit of a classic 70s ensemble pedal: one bucket-brigade line. Measured
+        // on a reference model of the unit (white noise, tools/measure.py): the voice
         // sweeps 1.8 - 4.3 ms with a triangle LFO, the line is band-limited like a third-order
         // low-pass at about 5 kHz (-6 dB at 6 kHz, -22 dB at 12 kHz) with a gentle low cut
         // near 100 Hz (in its dual mode a gentler top: refitted below). The unit's Intensity
@@ -46,7 +46,7 @@ namespace lrc::chorus
             LfoShape::roundedTriangle,
             3.3f,      // +-1.25 ms (the unit) at 50 % depth
             0.03f,
-            0.3f,      // the CE-1 has no feedback control; a little is allowed
+            0.3f,      // the pedal has no feedback control; a little is allowed
             0.5f,      // slight analog LFO drift
             20000.0f,  // no extra roll-off: the BBD filter below is the tone
             0.0f,      // no vibrato

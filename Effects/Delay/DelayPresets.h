@@ -41,7 +41,7 @@ namespace lrc::delay
               { { ids::algorithm, tape }, { ids::time, 240.0f }, { ids::feedback, 45.0f }, { ids::tone, -60.0f }, { ids::mod, 40.0f },
                 { ids::width, 0.0f }, { ids::mix, 35.0f }, { ids::lowCut, 500.0f }, { ids::highCut, 3500.0f }, { ids::drive, 80.0f },
                 { ids::output, -2.0f } } },
-            { "Space Echo Dub", "Creative", "Long dub feedback with a darkening, saturated loop. Ride the Time knob.",
+            { "Dub Echo", "Creative", "Long dub feedback with a darkening, saturated loop. Ride the Time knob.",
               { { ids::algorithm, tape }, { ids::time, 380.0f }, { ids::feedback, 78.0f }, { ids::tone, -25.0f }, { ids::mod, 45.0f },
                 { ids::width, 60.0f }, { ids::mix, 40.0f }, { ids::lowCut, 200.0f }, { ids::drive, 60.0f }, { ids::output, -2.0f } } },
             { "Ping Pong Garden", "Synth", "Eighth notes bouncing between left and right.",

@@ -9,7 +9,7 @@
 namespace lupp
 {
 
-// Spectrum page: Pro-Q style curves, overlay/split, live/average, corridor, band isolation
+// Spectrum page: smooth filled curves, overlay/split, live/average, corridor, band isolation
 class AnalyserPanel : public juce::Component
 {
 public:

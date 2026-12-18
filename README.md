@@ -41,7 +41,7 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
     <td width="50%" valign="top">
-      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v4-tape.png" alt="Eko"></a>
+      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v5-tape.png" alt="Eko"></a>
       <h3><a href="Plugins/Delay/README.md">Eko</a></h3>
       Ett eko med tre algoritmer: <b>Tape</b> med glidande tonhöjd och bandmättnad, <b>Digital</b> rent
       och exakt, <b>Diffuse</b> som smetas ut mot en rumsklang. Ping-pong, tempo-synk, ducking, Freeze,
@@ -51,7 +51,7 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="Plugins/L.U.P.P/README.md"><img src="Plugins/L.U.P.P/docs/images/lupp-hero-3.png" alt="L.U.P.P"></a>
+      <a href="Plugins/L.U.P.P/README.md"><img src="Plugins/L.U.P.P/docs/images/lupp-hero-4.png" alt="L.U.P.P"></a>
       <h3><a href="Plugins/L.U.P.P/README.md">L.U.P.P</a></h3>
       Referens- och A/B-plugin för mix och mastring. Växla mellan din mix och referenslåtar med
       matchad loudness, och jämför ton, bredd, dynamik och fas band för band.
