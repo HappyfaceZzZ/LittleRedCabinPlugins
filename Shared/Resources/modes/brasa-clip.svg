@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <path fill="#DF7959" d="M18 106 C25 95 27 61 34 52 L71 52 C81 64 83 105 93 118 L106 118 C115 98 116 72 125 52 L162 52 C173 71 173 101 182 114 L181 148 L165 148 C156 134 151 93 146 84 L141 84 C132 100 132 134 122 148 L78 148 C67 135 64 94 57 84 L49 84 C41 102 42 128 32 148 L18 148 Z"/>
+  <path fill="#B85F45" d="M18 132 C33 117 30 88 43 76 L62 76 C74 110 75 119 85 139 L115 139 Q125 100 135 76 L150 76 C164 100 162 122 181 134 L181 148 L165 148 C156 134 151 93 146 84 L141 84 C132 100 132 134 122 148 L78 148 C67 135 64 94 57 84 L49 84 C41 102 42 128 32 148 L18 148 Z"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M25 121 Q31 88 42 64 L63 64 C74 80 76 117 87 130 L113 130 C122 112 125 78 133 64 L154 64 Q165 87 174 124"/>
+  <circle cx="25" cy="121" r="2.4" fill="#70472E"/>
+  <circle cx="174" cy="124" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M23 45 L45 45"/>
+  <circle cx="23" cy="45" r="2.4" fill="#70472E"/>
+  <circle cx="45" cy="45" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M56 45 L78 45"/>
+  <circle cx="56" cy="45" r="2.4" fill="#70472E"/>
+  <circle cx="78" cy="45" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M89 45 L111 45"/>
+  <circle cx="89" cy="45" r="2.4" fill="#70472E"/>
+  <circle cx="111" cy="45" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M122 45 L144 45"/>
+  <circle cx="122" cy="45" r="2.4" fill="#70472E"/>
+  <circle cx="144" cy="45" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M155 45 L177 45"/>
+  <circle cx="155" cy="45" r="2.4" fill="#70472E"/>
+  <circle cx="177" cy="45" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M23 155 L45 155"/>
+  <circle cx="23" cy="155" r="2.4" fill="#70472E"/>
+  <circle cx="45" cy="155" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M56 155 L78 155"/>
+  <circle cx="56" cy="155" r="2.4" fill="#70472E"/>
+  <circle cx="78" cy="155" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M89 155 L111 155"/>
+  <circle cx="89" cy="155" r="2.4" fill="#70472E"/>
+  <circle cx="111" cy="155" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M122 155 L144 155"/>
+  <circle cx="122" cy="155" r="2.4" fill="#70472E"/>
+  <circle cx="144" cy="155" r="2.4" fill="#70472E"/>
+  <path fill="none" stroke="#70472E" stroke-width="2.2" stroke-linecap="round" d="M155 155 L177 155"/>
+  <circle cx="155" cy="155" r="2.4" fill="#70472E"/>
+  <circle cx="177" cy="155" r="2.4" fill="#70472E"/>
+</svg>

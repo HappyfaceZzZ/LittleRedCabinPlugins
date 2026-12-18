@@ -137,7 +137,7 @@ int main (int argc, char** argv)
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
         pe->getChorusEditor().refreshStates();
-        save (*ed, outDir.getChildFile (juce::String ("krusning-v3-") + names[a] + ".png"));
+        save (*ed, outDir.getChildFile (juce::String ("krusning-v4-") + names[a] + ".png"));
     }
 
     // Advanced section open
@@ -149,7 +149,7 @@ int main (int argc, char** argv)
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         playAudio (p, 0.5);
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("krusning-v3-advanced.png"));
+        save (*ed, outDir.getChildFile ("krusning-v4-advanced.png"));
     }
     p.setAdvancedOpen (false);
 
@@ -164,7 +164,7 @@ int main (int argc, char** argv)
         ed->setSize (1200, 600);
         auto* pe = dynamic_cast<ChorusPluginEditor*> (ed.get());
         for (int i = 0; i < 20; ++i) { pe->getChorusEditor().getVisualizer().advance (1.0 / 60.0); pe->getFooter().updateMeters (1.0f / 30.0f); }
-        save (*ed, outDir.getChildFile ("krusning-v3-band.png"));
+        save (*ed, outDir.getChildFile ("krusning-v4-band.png"));
     }
     setParam (p, "bandOn", 0.0f);
     setParam (p, "algorithm", 0.0f);
@@ -177,7 +177,7 @@ int main (int argc, char** argv)
         rm.profileIndex = [] { return 0; };
         rm.intensity = [] { return 0.75f; };
         auto menu = lrc::ui::RandomizeControl::createMenuPreview (rm);
-        save (*menu, outDir.getChildFile ("krusning-v3-randomize-menu.png"));
+        save (*menu, outDir.getChildFile ("krusning-v4-randomize-menu.png"));
     }
 
     // Compact module on a canvas-coloured background with whitespace around it
@@ -193,7 +193,7 @@ int main (int argc, char** argv)
             canvas.addAndMakeVisible (bg);
             bg.setBounds (canvas.getLocalBounds());
             bg.toBack();
-            save (canvas, outDir.getChildFile ("krusning-v3-compact.png"));
+            save (canvas, outDir.getChildFile ("krusning-v4-compact.png"));
         }
     }
     return 0;

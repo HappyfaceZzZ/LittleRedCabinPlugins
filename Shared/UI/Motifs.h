@@ -182,6 +182,52 @@ namespace lrc::ui::motifs
         paint (g, "M77 32Q85 19 96 25Q92 35 77 32Z", theme::sage, leafB);
     }
 
+    // Brasa: a fire (the chosen artwork, Shared/Resources/brand/source/Brasa) in the
+    // emblem's 150 x 100 units: an outer flame with a darker base, a gold core, a small
+    // inner tongue and ink lines, standing on about (76, 88). `tide` / `swell` make the
+    // flames flicker a little taller and narrower with the sound, rooted at the base.
+    inline void brasaFire (juce::Graphics& g, const juce::AffineTransform& t, juce::Colour outer,
+                           juce::Colour base, juce::Colour core, float tide = 0.0f, float swell = 0.0f)
+    {
+        const float k = tide * swell;
+        const auto flick = juce::AffineTransform::scale (1.0f - 0.02f * k, 1.0f + 0.06f * k, 76.0f, 88.0f).followedBy (t);
+        const auto inner = juce::AffineTransform::scale (1.0f - 0.03f * k, 1.0f - 0.08f * k, 76.0f, 88.0f).followedBy (t);
+        paint (g, "M76 88C38 88 25 64 35 33Q40 52 50 51C47 31 69 28 70 10C91 17 96 34 92 45C101 45 108 34 109 26"
+                  "C127 56 116 88 76 88Z", outer, flick);
+        paint (g, "M35 33C22 76 51 89 76 88C110 88 124 64 116 42C114 73 91 75 78 76Q40 80 35 33Z", base, t);
+        paint (g, "M75 85C52 85 48 64 59 51Q60 59 66 60C64 48 78 41 77 31C95 46 83 56 93 58L99 50C106 67 96 85 75 85Z",
+               core, inner);
+        paint (g, "M76 85C63 84 69 68 78 58Q79 66 84 73C88 80 82 85 76 85Z", outer, inner);
+        ink (g, "M42 54C47 73 59 79 72 82", 1.45f, flick);
+        ink (g, "M59 42Q55 57 68 69", 1.45f, flick);
+        ink (g, "M79 78C81 64 63 50 76 26", 1.45f, flick);
+        ink (g, "M86 80Q110 70 109 46", 1.45f, flick);
+        ink (g, "M85 69Q93 66 95 60", 1.45f, flick);
+        for (auto [x, y] : { std::pair { 42.0f, 54.0f }, { 72.0f, 82.0f }, { 59.0f, 42.0f }, { 68.0f, 69.0f }, { 79.0f, 78.0f },
+                             { 76.0f, 26.0f }, { 86.0f, 80.0f }, { 109.0f, 46.0f }, { 85.0f, 69.0f }, { 95.0f, 60.0f } })
+            dot (g, x, y, 1.75f, flick);
+    }
+
+    // The Brasa emblem: the fire on a dark tile (150 x 100 units), two embers in the air
+    inline void brasaEmblem (juce::Graphics& g, juce::Rectangle<float> r, float tide = 0.0f, float swell = 0.0f,
+                             float cornerRadius = 4.0f)
+    {
+        const float s = juce::jmin (r.getWidth() / 150.0f, r.getHeight() / 100.0f);
+        const auto tile = juce::Rectangle<float> (150.0f * s, 100.0f * s).withCentre (r.getCentre());
+        g.setColour (theme::display);
+        g.fillRoundedRectangle (tile, cornerRadius);
+
+        juce::Graphics::ScopedSaveState save (g);
+        g.reduceClipRegion (tile.getSmallestIntegerContainer());
+        const auto t = juce::AffineTransform::scale (s).translated (tile.getX(), tile.getY());
+        brasaFire (g, t, theme::terracotta, juce::Colour (0xffb85f45), theme::mustard, tide, swell);   // base: the artwork's dark terracotta
+        const float rise = -2.0f * swell * (0.5f + 0.5f * tide);   // the embers lift a little with the sound
+        paint (g, "M50 34C43.79 35.6 36.17 29.95 37.4 19.93C44.22 17.9 51.66 24.6 50 34Z", theme::mustard,
+               juce::AffineTransform::translation (0.0f, rise).followedBy (t));
+        paint (g, "M54 26C49.22 23.71 47.4 16.09 53.5 10.4C58.89 12.74 60.05 20.93 54 26Z", theme::terracotta,
+               juce::AffineTransform::translation (0.0f, 1.5f * rise).followedBy (t));
+    }
+
     // Mode pictures (ModeColumn) are drawn in 200 x 200 units; this fits them into `r`
     inline juce::AffineTransform fitSquare (juce::Rectangle<float> r)
     {

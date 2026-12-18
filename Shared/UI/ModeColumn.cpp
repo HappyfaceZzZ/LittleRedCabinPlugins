@@ -125,19 +125,27 @@ namespace lrc::ui
         switchArea = top.removeFromRight (44).withSizeKeepingCentre (44, 22);
         titleArea = top;
 
+        // One row of keys for up to four modes, two rows (smaller keys) for more
         const int n = juce::jmax (1, (int) keys.size());
         const int gap = 8;
-        const int keySize = juce::jmin (64, (r.getWidth() - gap * (n - 1)) / n);
-        auto keyRow = r.removeFromBottom (keySize + 14).withTrimmedBottom (14);
-        const int rowWidth = keySize * n + gap * (n - 1);
-        keyRow = keyRow.withSizeKeepingCentre (rowWidth, keySize);
-        for (auto& k : keys)
+        const int perRow = n <= 4 ? n : (n + 1) / 2;
+        const int rows = (n + perRow - 1) / perRow;
+        const int keySize = juce::jmin (rows > 1 ? 52 : 64, (r.getWidth() - gap * (perRow - 1)) / perRow);
+        auto keyArea = r.removeFromBottom (rows * keySize + (rows - 1) * gap + 14).withTrimmedBottom (14);
+        for (int row = 0; row < rows; ++row)
         {
-            k->setBounds (keyRow.removeFromLeft (keySize));
-            keyRow.removeFromLeft (gap);
+            const int inRow = juce::jmin (perRow, n - row * perRow);
+            auto keyRow = keyArea.removeFromTop (keySize).withSizeKeepingCentre (keySize * inRow + gap * (inRow - 1), keySize);
+            keyArea.removeFromTop (gap);
+            for (int i = 0; i < inRow; ++i)
+            {
+                keys[(size_t) (row * perRow + i)]->setBounds (keyRow.removeFromLeft (keySize));
+                keyRow.removeFromLeft (gap);
+            }
         }
 
-        const float side = (float) juce::jmin (r.getWidth() - 16, 192);
+        // The picture takes what is left above the name, blurb and extra area
+        const float side = (float) juce::jmax (40, juce::jmin (r.getWidth() - 16, 192, r.getHeight() - (10 + 24 + 32 + 8 + 32)));
         pictureArea = juce::Rectangle<float> (side, side).withCentre ({ (float) r.getCentreX(), (float) r.getY() + side * 0.5f + 2.0f });
         r.removeFromTop ((int) side + 10);
         auto nameRow = r.removeFromTop (24);

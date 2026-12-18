@@ -14,6 +14,9 @@ public:
         : EffectPluginEditor (p, lrc::ui::theme::mustard,
                               std::make_unique<lrc::delay::DelayEditor> (p.getUiContext(), p.getDsp().getVisualState()))
     {
+        setEmblem ([] (juce::Graphics& g, juce::Rectangle<float> r, float tide, float swell)
+                   { lrc::ui::motifs::ekoEmblem (g, r, tide, swell, 3.0f); },
+                   p.getDsp().getVisualState());
     }
 
     lrc::delay::DelayEditor& getDelayEditor() { return static_cast<lrc::delay::DelayEditor&> (getBody()); }

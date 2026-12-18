@@ -204,7 +204,7 @@ void HelpOverlay::paint (juce::Graphics& g)
     auto r = getLocalBounds().reduced (60, 50).toFloat();
 
     auto titleRow = r.removeFromTop (34.0f);
-    drawCabinMark (g, titleRow.removeFromLeft (30.0f).withSizeKeepingCentre (30.0f, 30.0f), text);
+    drawBrandSymbol (g, titleRow.removeFromLeft (30.0f).withSizeKeepingCentre (30.0f, 30.0f));
     titleRow.removeFromLeft (12.0f);
     const auto titleFont = font (22.0f, true);
     g.setFont (titleFont);

@@ -54,6 +54,9 @@ namespace lrc::dsp
         float bandLowHz = 200.0f, bandHighHz = 5000.0f;
         bool  autoGain = true;
         bool  delta = false;      // output only what the effect changes (output - input)
+        // Linear dry/wet law instead of equal power: for effects whose wet signal is
+        // correlated with the dry one (saturation), so 50 % mix does not add +3 dB.
+        bool  linearMix = false;
     };
 
     class EffectFrame
@@ -96,6 +99,7 @@ namespace lrc::dsp
             soloFade.reset (p.bandOn && p.bandSolo ? 1.0f : 0.0f);
             deltaFade.reset (p.delta ? 1.0f : 0.0f);
             deltaTarget = p.delta;
+            linearMix = p.linearMix;
             bandLowLog.reset (std::log (p.bandLowHz));
             bandHighLog.reset (std::log (p.bandHighHz));
             focusBand.setFrequencies (p.bandLowHz, p.bandHighHz);
@@ -114,6 +118,7 @@ namespace lrc::dsp
             soloFade.setTarget (solo ? 1.0f : 0.0f);
             deltaFade.setTarget (p.delta ? 1.0f : 0.0f);
             deltaTarget = p.delta;
+            linearMix = p.linearMix;
             bandLowLog.setTarget (std::log (p.bandLowHz));
             bandHighLog.setTarget (std::log (p.bandHighHz));
             autoGain.setEnabled (p.autoGain);
@@ -177,7 +182,8 @@ namespace lrc::dsp
             wetL = sanitise (wetL);
             wetR = sanitise (wetR);
 
-            const auto g = equalPowerMix (mixSmoother.next());
+            const float m = mixSmoother.next();
+            const auto g = linearMix ? MixGains { 1.0f - m, m } : equalPowerMix (m);
             const float out = outputSmoother.next();
             const float b = bypassFade.next();
             float preL = s.inL * g.dry + wetL * g.wet + s.restL;
@@ -248,6 +254,7 @@ namespace lrc::dsp
         Ramp deltaFade;                        // 1 = delta fully on
         Smoother bandLowLog, bandHighLog;      // edges in log(Hz), smoothed per control block
         bool bandInUse = false, identity = true, audible = false, bypassedTarget = false, deltaTarget = false;
+        bool linearMix = false;
         float peakIn[2] {}, peakOut[2] {};
     };
 }

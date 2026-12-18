@@ -2,13 +2,14 @@
   <a href="../../README.md">Hem</a> &nbsp;·&nbsp;
   <a href="../../Plugins/Chorus/README.md">Krusning</a> &nbsp;·&nbsp;
   <a href="../../Plugins/Delay/README.md">Eko</a> &nbsp;·&nbsp;
+  <a href="../Saturator/README.md">Brasa</a> &nbsp;·&nbsp;
   <b>L.U.P.P</b> &nbsp;·&nbsp;
   <a href="../../Flora/README.md">FLORA</a>
 </p>
 
 # L.U.P.P — Level, Unity & Precision Plugin
 
-![L.U.P.P](docs/images/lupp-hero-2.png)
+![L.U.P.P](docs/images/lupp-hero-3.png)
 
 Från **Little Red Cabin**. Ett referens- och A/B-plugin för mix och mastring. Lägg det sist på master-bussen, dra in referenslåtar och växla mellan din mix (A) och referensen (B) med matchad loudness. Det är en lupp för din mix.
 
@@ -16,7 +17,7 @@ Looken är varm och platt: en elfenbensvit kropp med mörkbruna skärmar, hårfi
 
 ## Sidor
 
-![Alla sidor](docs/images/lupp-overview-2.png)
+![Alla sidor](docs/images/lupp-overview-3.png)
 
 Analysytan har sju flikar. Bandisoleringen (dra i en frekvensgraf) fungerar på alla frekvenssidor, och A är alltid salviagrön och B terrakotta.
 

@@ -9,6 +9,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "LuppFonts.h"
 #include "LuppBrand.h"
+#include <map>
 
 namespace lupp::theme
 {
@@ -182,13 +183,30 @@ namespace lupp::theme
         bar.removeFromLeft (gapAfter);
     }
 
-    // The Little Red Cabin mark: the hand-drawn framed cabin, tinted with `colour`
-    inline void drawCabinMark (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour colour)
+    // The Little Red Cabin logo (Logo B, 394 x 200 units; copy of the monorepo's
+    // theme::drawBrandLogo): three leaves around the cabin in their own colours, and
+    // "LITTLE RED CABIN" in `textColour`. One parsed copy per text colour (message thread only).
+    inline void drawBrandLogo (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour textColour,
+                               juce::RectanglePlacement placement = juce::RectanglePlacement::centred)
     {
-        const auto img = juce::ImageCache::getFromMemory (LuppBrand::lrcicon_png, LuppBrand::lrcicon_pngSize);
-        g.setColour (colour);
-        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (img, r, juce::RectanglePlacement::centred, true);   // true: alpha filled with colour
+        static std::map<juce::uint32, std::unique_ptr<juce::Drawable>> cache;
+        auto& logo = cache[textColour.getARGB()];
+        if (logo == nullptr)
+        {
+            logo = juce::Drawable::createFromImageData (LuppBrand::lrclogo_svg, LuppBrand::lrclogo_svgSize);
+            if (logo == nullptr) return;
+            logo->replaceColour (juce::Colour (0xff352019), textColour);   // the SVG's text colour
+        }
+        logo->drawWithin (g, r, placement, 1.0f);
+    }
+    inline float brandLogoWidth (float height) { return height * 394.0f / 200.0f; }
+
+    // The Little Red Cabin symbol on its own (the leaves and cabin, 200 x 200 units)
+    inline void drawBrandSymbol (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        static std::unique_ptr<juce::Drawable> symbol =
+            juce::Drawable::createFromImageData (LuppBrand::lrcsymbol_svg, LuppBrand::lrcsymbol_svgSize);
+        if (symbol != nullptr) symbol->drawWithin (g, r, juce::RectanglePlacement::centred, 1.0f);
     }
 
     // A small loudspeaker glyph (the side you are listening to)

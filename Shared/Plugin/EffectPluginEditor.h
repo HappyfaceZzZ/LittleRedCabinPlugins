@@ -27,6 +27,20 @@ namespace lrc::plugin
         ui::PluginFooter& getFooter() { return *footer; }
         ui::PluginHeader& getHeader() { return *header; }
 
+        // The plugin's emblem in the header, next to the logo: it breathes with the sound
+        // (more with more mix) while audio runs, and is still when bypassed or idle.
+        void setEmblem (ui::motifs::MotifEmblem::Painter painter, const dsp::FrameVisualState& visuals)
+        {
+            header->setEmblem (std::move (painter), [&visuals, last = std::uint32_t (0), idle = 0] () mutable
+            {
+                const auto counter = visuals.blockCounter.load (std::memory_order_relaxed);
+                idle = counter != last ? 0 : idle + 1;
+                last = counter;
+                if (idle > 10 || visuals.bypassed.load (std::memory_order_relaxed)) return 0.0f;
+                return 0.35f + 0.65f * visuals.mix.load (std::memory_order_relaxed);
+            });
+        }
+
     private:
         void showPresetMenu();
         void showSettingsMenu (juce::Component& anchor);

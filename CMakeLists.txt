@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Little Red Cabin effects: shared foundation + Krusning (the chorus plugin; code names stay "Chorus") + Eko (the delay plugin; code names stay "Delay").
+# Little Red Cabin effects: shared foundation + Krusning (the chorus plugin; code names stay "Chorus") + Eko (the delay plugin; code names stay "Delay")
+# + Brasa (the saturator plugin; code names stay "Saturator").
 # FLORA (the modular host) will be added to this project later; see Flora/README.md.
 project(LittleRedCabinEffects VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -37,14 +38,28 @@ else()
     target_compile_options(lrc_delay_dsp PRIVATE -Wall -Wextra -O2)
 endif()
 
+add_library(lrc_saturator_dsp STATIC
+    Effects/Saturator/SaturatorProcessor.cpp)
+target_include_directories(lrc_saturator_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(lrc_saturator_dsp PUBLIC cxx_std_20)
+set_target_properties(lrc_saturator_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(lrc_saturator_dsp PRIVATE /W4 /fp:fast /O2)
+else()
+    target_compile_options(lrc_saturator_dsp PRIVATE -Wall -Wextra -O2)
+endif()
+
 if(LRC_BUILD_TESTS)
     add_executable(ChorusDspTest Tests/ChorusDspTest.cpp)
     target_link_libraries(ChorusDspTest PRIVATE lrc_chorus_dsp)
     add_executable(DelayDspTest Tests/DelayDspTest.cpp)
     target_link_libraries(DelayDspTest PRIVATE lrc_delay_dsp)
+    add_executable(SaturatorDspTest Tests/SaturatorDspTest.cpp)
+    target_link_libraries(SaturatorDspTest PRIVATE lrc_saturator_dsp)
     if(MSVC)
         target_compile_options(ChorusDspTest PRIVATE /W4)
         target_compile_options(DelayDspTest PRIVATE /W4)
+        target_compile_options(SaturatorDspTest PRIVATE /W4)
     endif()
 endif()
 
@@ -82,13 +97,15 @@ juce_add_binary_data(LrcFonts
         Shared/Resources/fonts/DMSans-Bold.ttf)
 set_target_properties(LrcFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# Brand artwork (black on transparent, tinted when drawn): wordmark and icon.
-# The full delivered set (black/white, all sizes) is in Shared/Resources/brand/source.
+# Brand artwork: the logo (Logo B, SVG: three leaves around the cabin + "LITTLE RED CABIN";
+# its text colour is swapped when drawn), and the older wordmark and icon (black on
+# transparent, tinted when drawn). The delivered sets are in Shared/Resources/brand/source.
 # Plus the mode pictures of the effects' mode columns (SVG, 200 x 200 viewBox).
 juce_add_binary_data(LrcBrand
     HEADER_NAME LrcBrand.h
     NAMESPACE LrcBrand
     SOURCES
+        Shared/Resources/brand/lrc-logo.svg
         Shared/Resources/brand/lrc-wordmark.png
         Shared/Resources/brand/lrc-icon.png
         Shared/Resources/modes/krusning-classic.svg
@@ -96,7 +113,13 @@ juce_add_binary_data(LrcBrand
         Shared/Resources/modes/krusning-dimension.svg
         Shared/Resources/modes/eko-tape.svg
         Shared/Resources/modes/eko-digital.svg
-        Shared/Resources/modes/eko-diffuse.svg)
+        Shared/Resources/modes/eko-diffuse.svg
+        Shared/Resources/modes/brasa-tape.svg
+        Shared/Resources/modes/brasa-tube.svg
+        Shared/Resources/modes/brasa-iron.svg
+        Shared/Resources/modes/brasa-clip.svg
+        Shared/Resources/modes/brasa-phone.svg
+        Shared/Resources/modes/brasa-saw.svg)
 set_target_properties(LrcBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Shared JUCE-side sources (UI components, presets) and the Chorus UI. Listed once
@@ -263,4 +286,68 @@ if(LRC_BUILD_TESTS)
     target_compile_definitions(DelayScreenshots PRIVATE $<TARGET_PROPERTY:LRCDelay,COMPILE_DEFINITIONS>)
     target_compile_features(DelayScreenshots PRIVATE cxx_std_20)
     target_link_libraries(DelayScreenshots PRIVATE LRCDelay)
+endif()
+
+set(LRC_SATURATOR_UI_SOURCES
+    Effects/Saturator/SaturatorVisualizer.cpp
+    Effects/Saturator/SaturatorEditor.cpp)
+
+# ---------------------------------------------------------------------------
+# Brasa (saturator) plugin. The product name is Brasa; code names stay "Saturator".
+# The plugin / manufacturer codes and the bundle id identify the plugin in saved
+# projects: never change them once released.
+# ---------------------------------------------------------------------------
+juce_add_plugin(LRCSaturator
+    COMPANY_NAME                "Little Red Cabin"
+    BUNDLE_ID                   com.LittleRedCabin.Saturator
+    PLUGIN_MANUFACTURER_CODE    Rsms
+    PLUGIN_CODE                 LcSt
+    FORMATS                     VST3 Standalone
+    PRODUCT_NAME                "Brasa"
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    VST3_CATEGORIES             Fx Distortion
+    COPY_PLUGIN_AFTER_BUILD     ${LRC_COPY_AFTER_BUILD})
+
+target_sources(LRCSaturator PRIVATE
+    Plugins/Saturator/PluginProcessor.cpp
+    ${LRC_SHARED_JUCE_SOURCES}
+    ${LRC_SATURATOR_UI_SOURCES})
+
+target_include_directories(LRCSaturator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_compile_definitions(LRCSaturator PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(LRCSaturator
+    PUBLIC
+        LrcFonts
+        LrcBrand
+        lrc_saturator_dsp
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+if(LRC_BUILD_TESTS)
+    add_executable(SaturatorPluginTest Tests/SaturatorPluginTest.cpp)
+    target_include_directories(SaturatorPluginTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCSaturator,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(SaturatorPluginTest PRIVATE $<TARGET_PROPERTY:LRCSaturator,COMPILE_DEFINITIONS>)
+    target_compile_features(SaturatorPluginTest PRIVATE cxx_std_20)
+    target_link_libraries(SaturatorPluginTest PRIVATE LRCSaturator)
+
+    add_executable(SaturatorScreenshots Tests/SaturatorScreenshots.cpp)
+    target_include_directories(SaturatorScreenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:LRCSaturator,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(SaturatorScreenshots PRIVATE $<TARGET_PROPERTY:LRCSaturator,COMPILE_DEFINITIONS>)
+    target_compile_features(SaturatorScreenshots PRIVATE cxx_std_20)
+    target_link_libraries(SaturatorScreenshots PRIVATE LRCSaturator)
 endif()

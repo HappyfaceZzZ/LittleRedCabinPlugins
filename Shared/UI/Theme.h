@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "LrcFonts.h"
 #include "LrcBrand.h"
+#include <map>
 
 namespace lrc::ui::theme
 {
@@ -146,6 +147,25 @@ namespace lrc::ui::theme
                                                                          : juce::RectanglePlacement::centred;
         g.drawImage (img, r, juce::RectanglePlacement (flags | juce::RectanglePlacement::yMid), true);   // true: alpha filled with colour
     }
+    // The Little Red Cabin logo (Logo B, 394 x 200 units): three leaves around the cabin
+    // in their own colours, and "LITTLE RED CABIN" in `textColour` (espresso on light
+    // surfaces, ivory on dark). One parsed copy per text colour (message thread only).
+    inline void drawBrandLogo (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour textColour,
+                               juce::RectanglePlacement placement = juce::RectanglePlacement::centred)
+    {
+        static std::map<juce::uint32, std::unique_ptr<juce::Drawable>> cache;
+        auto& logo = cache[textColour.getARGB()];
+        if (logo == nullptr)
+        {
+            logo = juce::Drawable::createFromImageData (LrcBrand::lrclogo_svg, LrcBrand::lrclogo_svgSize);
+            if (logo == nullptr) return;
+            logo->replaceColour (juce::Colour (0xff352019), textColour);   // the SVG's text colour
+        }
+        logo->drawWithin (g, r, placement, 1.0f);
+    }
+    // Width of the logo at a given height
+    inline float brandLogoWidth (float height) { return height * 394.0f / 200.0f; }
+
     // Icon + hand-lettered "Little Red Cabin"
     inline void drawWordmark (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour colour)
     {

@@ -1,5 +1,4 @@
 #include "PluginHeader.h"
-#include "Logotype.h"
 
 namespace lrc::ui
 {
@@ -39,6 +38,13 @@ namespace lrc::ui
 
     PluginHeader::~PluginHeader() { stopTimer(); }
 
+    void PluginHeader::setEmblem (motifs::MotifEmblem::Painter painter, std::function<float()> activity)
+    {
+        emblem = std::make_unique<motifs::MotifEmblem> (std::move (painter), std::move (activity));
+        addAndMakeVisible (*emblem);
+        resized();
+    }
+
     void PluginHeader::refresh()
     {
         const auto name = model.presetName ? model.presetName() : juce::String();
@@ -72,6 +78,11 @@ namespace lrc::ui
         r.removeFromLeft (brandWidth);   // brand
         dividers.push_back (r.getX());
         r.removeFromLeft (14);
+        if (emblem != nullptr)
+        {
+            emblem->setBounds (r.removeFromLeft (emblemWidth).withSizeKeepingCentre (emblemWidth, 36));
+            r.removeFromLeft (10);
+        }
 
         settingsButton.setBounds (r.removeFromRight (32).withSizeKeepingCentre (32, 32));
         r.removeFromRight (10);
@@ -103,13 +114,11 @@ namespace lrc::ui
         g.fillAll (theme::background);
         auto r = getLocalBounds().reduced (20, 0);
 
-        // Brand: hand-drawn cabin icon + geometric three-line logotype
+        // Brand: the Little Red Cabin logo (leaves around the cabin + three-line type)
         auto brand = r.removeFromLeft (brandWidth).toFloat();
-        const float iconH = 46.0f, typeH = iconH * 0.78f;
-        const auto icon = juce::Rectangle<float> (brand.getX(), brand.getCentreY() - iconH * 0.5f, iconH * 0.98f, iconH);
-        theme::drawBrandIcon (g, icon, theme::textPrimary);
-        logotype::draw (g, { icon.getRight() + iconH * 0.16f, brand.getCentreY() - typeH * 0.5f }, typeH,
-                        logotype::Style {}, theme::textPrimary);
+        const float logoH = 46.0f;
+        theme::drawBrandLogo (g, { brand.getX(), brand.getCentreY() - logoH * 0.5f, theme::brandLogoWidth (logoH), logoH },
+                              theme::textPrimary, juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid);
 
         // Hairline dividers
         g.setColour (theme::divider);

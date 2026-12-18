@@ -81,7 +81,12 @@ int main (int argc, char** argv)
     PlayHead ph;
     plugin->setPlayHead (&ph);
     check ("stereo in / out", plugin->getTotalNumInputChannels() == 2 && plugin->getTotalNumOutputChannels() == 2);
-    check ("reports zero latency", plugin->getLatencySamples() == 0);
+    // Brasa oversamples with linear-phase filters (28 samples); the others have no latency.
+    // A host reads it once the plugin is set up for processing, as a DAW does.
+    const int expectedLatency = desc.name == "Brasa" ? 28 : 0;
+    plugin->prepareToPlay (44100.0, 512);
+    check ("reports latency " + juce::String (expectedLatency) + " once prepared", plugin->getLatencySamples() == expectedLatency);
+    plugin->releaseResources();
 
     auto& params = plugin->getParameters();
     juce::StringArray names;
@@ -92,7 +97,8 @@ int main (int argc, char** argv)
                                           "Dimension 1", "Dimension 2", "Dimension 3", "Dimension 4" };
     const juce::StringArray delayNames { "Algorithm", "Time", "Feedback", "Tone", "Mod", "Width", "Mix", "Sync", "Division",
                                          "Offset", "Low Cut", "High Cut", "Drive", "Duck", "Release", "Diffusion", "Freeze" };
-    juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : chorusNames;
+    const juce::StringArray saturatorNames { "Type", "Drive", "Tone", "Dynamics", "Mix", "Low Cut", "High Cut", "Bias" };
+    juce::StringArray expectedNames = desc.name == "Eko" ? delayNames : desc.name == "Brasa" ? saturatorNames : chorusNames;
     expectedNames.addArray (juce::StringArray { "Output", "Band", "Band Low", "Band High", "Band Solo", "Auto Gain", "Bypass", "Delta" });
     for (auto& n : expectedNames)
         check ("parameter exists: " + n, names.contains (n));
@@ -175,7 +181,8 @@ int main (int argc, char** argv)
     second->setStateInformation ("junk", 4);
     check ("garbage state does not crash", true);
 
-    // Mix 0%, output 0 dB, not bypassed: a bit-exact pass-through (also offline)
+    // Mix 0%, output 0 dB, not bypassed: a bit-exact pass-through (also offline), delayed by
+    // the reported latency
     plugin->releaseResources();
     plugin->prepareToPlay (48000.0, 512);
     for (auto* p : params)
@@ -193,8 +200,9 @@ int main (int argc, char** argv)
     float maxDiff = 0.0f;
     for (int block = 0; block < 200; ++block)
     {
-        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i) in.setSample (ch, i, (float) std::sin ((block * 512 + i) * 0.05 + ch) * 0.3f);
-        out.makeCopyOf (in);
+        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i) out.setSample (ch, i, (float) std::sin ((block * 512 + i) * 0.05 + ch) * 0.3f);
+        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i)
+            in.setSample (ch, i, (float) std::sin ((block * 512 + i - expectedLatency) * 0.05 + ch) * 0.3f);
         plugin->processBlock (out, midi);
         if (block >= 180)
             for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i)

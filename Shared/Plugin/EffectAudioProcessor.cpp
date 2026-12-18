@@ -70,6 +70,8 @@ namespace lrc::plugin
                    idsNotInPresets (i))
     {
         jassert (module != nullptr);
+        // Hosts may ask before prepareToPlay (the VST3 wrapper reports it on creation)
+        setLatencySamples (module->getLatencySamples());
         for (int k = 0; k < info.registry.size(); ++k)
         {
             raw.push_back (apvts.getRawParameterValue (info.registry[k].id));

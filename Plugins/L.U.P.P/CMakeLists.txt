@@ -74,12 +74,15 @@ juce_add_binary_data(LuppFonts
         Resources/fonts/DMSans-Bold.ttf)
 set_target_properties(LuppFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# Little Red Cabin brand: the hand-drawn cabin icon (black on transparent, tinted when drawn)
+# Little Red Cabin brand (Logo B, copies of the monorepo's Shared/Resources/brand): the logo
+# (three leaves around the cabin + three-line type; the text colour is swapped when drawn)
+# and the symbol alone (the leaves and cabin), both SVG
 juce_add_binary_data(LuppBrand
     HEADER_NAME LuppBrand.h
     NAMESPACE LuppBrand
     SOURCES
-        Resources/brand/lrc-icon.png)
+        Resources/brand/lrc-logo.svg
+        Resources/brand/lrc-symbol.svg)
 set_target_properties(LuppBrand PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_link_libraries(LUPP

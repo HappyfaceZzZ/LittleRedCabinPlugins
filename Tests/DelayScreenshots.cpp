@@ -90,28 +90,28 @@ int main (int argc, char** argv)
 
     // One preset per algorithm
     pm.loadPreset (pm.indexOf ("Cassette Memory"));
-    shoot (p, outDir.getChildFile ("eko-v3-tape.png"));
+    shoot (p, outDir.getChildFile ("eko-v4-tape.png"));
     pm.loadPreset (pm.indexOf ("Ping Pong Garden"));
-    shoot (p, outDir.getChildFile ("eko-v3-digital.png"));
+    shoot (p, outDir.getChildFile ("eko-v4-digital.png"));
     pm.loadPreset (pm.indexOf ("Fog Bank"));
-    shoot (p, outDir.getChildFile ("eko-v3-diffuse.png"));
+    shoot (p, outDir.getChildFile ("eko-v4-diffuse.png"));
 
     // Advanced section open (Wide Keys: offset L/R)
     pm.loadPreset (pm.indexOf ("Wide Keys"));
     setParam (p, "duck", 35.0f);
     p.setAdvancedOpen (true);
-    shoot (p, outDir.getChildFile ("eko-v3-advanced.png"));
+    shoot (p, outDir.getChildFile ("eko-v4-advanced.png"));
     p.setAdvancedOpen (false);
 
     // The FILTER tab (1.1): the loop filter of Crushed Tape, with its next passes
     pm.loadPreset (pm.indexOf ("Crushed Tape"));
     setParam (p, "highCut", 6000.0f);
-    shoot (p, outDir.getChildFile ("eko-v3-filter.png"), 1.0, true);
+    shoot (p, outDir.getChildFile ("eko-v4-filter.png"), 1.0, true);
 
     // Shimmer (1.1): Shift +12, advanced open on the FILTER tab
     pm.loadPreset (pm.indexOf ("Shimmer Climb"));
     p.setAdvancedOpen (true);
-    shoot (p, outDir.getChildFile ("eko-v3-shimmer.png"), 2.2, true);
+    shoot (p, outDir.getChildFile ("eko-v4-shimmer.png"), 2.2, true);
     p.setAdvancedOpen (false);
 
     // Focus band on (Space Echo Dub on 300 Hz - 3 kHz) and frozen
@@ -119,9 +119,9 @@ int main (int argc, char** argv)
     setParam (p, "bandOn", 1.0f);
     setParam (p, "bandLow", 300.0f);
     setParam (p, "bandHigh", 3000.0f);
-    shoot (p, outDir.getChildFile ("eko-v3-band.png"));
+    shoot (p, outDir.getChildFile ("eko-v4-band.png"));
     setParam (p, "freeze", 1.0f);
-    shoot (p, outDir.getChildFile ("eko-v3-frozen.png"), 1.0);
+    shoot (p, outDir.getChildFile ("eko-v4-frozen.png"), 1.0);
     setParam (p, "freeze", 0.0f);
     setParam (p, "bandOn", 0.0f);
 
@@ -139,7 +139,7 @@ int main (int argc, char** argv)
         canvas.addAndMakeVisible (bg);
         bg.setBounds (canvas.getLocalBounds());
         bg.toBack();
-        save (canvas, outDir.getChildFile ("eko-v3-compact.png"));
+        save (canvas, outDir.getChildFile ("eko-v4-compact.png"));
     }
     return 0;
 }

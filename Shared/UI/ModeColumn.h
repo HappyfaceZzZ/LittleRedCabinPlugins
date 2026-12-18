@@ -12,7 +12,8 @@
 //   |   CLASSIC   [L]  |   name, then the editor's lock in getLockArea()
 //   |   one-line blurb |
 //   |   [extra area ]  |   free for the editor (Dimension buttons, Freeze, ...)
-//   | [o]  [o]  [o]    |   one key per mode
+//   | [o]  [o]  [o]    |   one key per mode (two rows of smaller keys for more than
+//   |                  |   four modes; the picture shrinks to make room)
 //   +------------------+
 //
 // The editor owns the switch, lock and extras and lays them over the areas it gets here.

@@ -63,7 +63,7 @@ python tools/compose.py <outdir> <promo_out>
   (`01_compare.png` .. `11_blind.png`, editor 1440x940).
 - `tools/synth_songs.py` synthesizes demo songs. `tools/compose.py` builds the hero, feature and overview
   images (it needs Inter fonts; the path is set in `FONTS`).
-- `docs/images/lupp-hero-2.png` and `lupp-overview-2.png` are used by the README (renamed from hero/overview so GitHub's image cache cannot show an old version; give them a new name again if they change).
+- `docs/images/lupp-hero-3.png` and `lupp-overview-3.png` are used by the README (renamed from hero/overview so GitHub's image cache cannot show an old version; give them a new name again if they change).
 - **Look at the screenshots after every UI change.** That is how layout bugs get caught.
 
 ## Architecture
@@ -112,13 +112,14 @@ All in `Source/ui/Theme.h`. Keep it consistent:
   `text #F7EFDF`, `textDim`, `textFaint`.
 - **A = sage `#A1C6A1`** (`mix`), **B = terracotta `#EE8468`** (`ref`, also `accent`), **`ochre #EAC364`**
   for MATCH badges, cues and solo. `good`/`warn`/`bad` for status. Extra curves: `extraCurveColours`.
-- Logo: the Little Red Cabin lockup, `theme::drawCabinMark()` (hand-drawn cabin, Resources/brand/lrc-icon.png
-  via LuppBrand) + `lrc::ui::logotype` (Source/ui/Logotype.h, three-line geometric LITTLE / RED / CABIN),
-  a hairline, then "L.U.P.P.". Both are copies of the monorepo's Shared/ originals (L.U.P.P stays standalone):
+- Logo: Little Red Cabin Logo B (three leaves around the cabin + three-line LITTLE / RED / CABIN),
+  `theme::drawBrandLogo()` from Resources/brand/lrc-logo.svg via LuppBrand (only the text colour is swapped),
+  a hairline, then the lens emblem (no "L.U.P.P." text: Rasmus's choice, as in the effect plugins). The help overlay uses the symbol alone (`drawBrandSymbol`, lrc-symbol.svg).
+  Copies of the monorepo's Shared/Resources/brand and theme::drawBrandLogo (L.U.P.P stays standalone):
   keep them in step by hand. compose.py uses brand_lockup.png from LuppScreenshots.
 - Website look: `Source/ui/Motifs.h` (lens motif, leaf flecks; same geometry as the website and the
-  monorepo's Shared/UI/Motifs.h), lens emblem before "L.U.P.P." in DM Sans Bold (`theme::headline`, hidden
-  below 1180 px), lens print in the empty sidebar. Palette = website values (mix a1bd96, ref df7959, ochre e9bf60).
+  monorepo's Shared/UI/Motifs.h), lens emblem next to the logo (always shown),
+  lens print in the empty sidebar (faint, 28 %, in its bottom corner, running off the side like the effect plugins' plate motifs). Palette = website values (mix a1bd96, ref df7959, ochre e9bf60).
   The slogan "Level, Unity & Precision" lives in the help overlay.
 - Flat: **no gradients, no glow, no shadows**, hairlines, `theme::radius` = 3 px.
 - Buttons are uppercase keys (`drawKey`, `keyFont`): ivory with an ink outline when off, solid ink when on.

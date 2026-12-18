@@ -58,7 +58,7 @@ def fit(img, width=None, height=None):
     return img.resize((int(w * s), int(h * s)), Image.LANCZOS)
 
 def logo(d, x, y, size, canvas=None, maker=True):
-    """The Little Red Cabin lockup (hand-drawn cabin + three-line logotype, rendered by
+    """The Little Red Cabin logo (Logo B: leaves around the cabin + three-line type, rendered by
     LuppScreenshots as brand_lockup.png), a hairline, then L.U.P.P. in spaced capitals.
     `size` is the cap height of L.U.P.P.; `maker` is kept for old calls (the lockup names the maker)."""
     lockup = raw("brand_lockup")

@@ -1,5 +1,4 @@
 #include "PluginEditor.h"
-#include "ui/Logotype.h"
 #include "ui/Motifs.h"
 
 namespace lupp
@@ -734,30 +733,19 @@ void LuppEditor::paint (juce::Graphics& g)
     for (int x : topSeparators)
         g.drawVerticalLine (x, (float) topBar.getY() + 14.0f, (float) topBar.getBottom() - 14.0f);
 
-    // Logo: the Little Red Cabin lockup (hand-drawn cabin + three-line logotype), a hairline,
-    // then the product name
+    // Logo: the Little Red Cabin logo (Logo B), a hairline, then L.U.P.P.'s lens emblem
+    // (as on the website's product cards), which stands for the product on its own
     {
         auto logo = topBar.withTrimmedLeft (20).toFloat();
-        const float iconH = 40.0f, typeH = 30.0f;
+        const float logoH = 42.0f, logoW = brandLogoWidth (logoH);
         const float y = logo.getCentreY();
-        drawCabinMark (g, { logo.getX(), y - iconH * 0.5f, iconH * 0.98f, iconH }, ink);
-        const float typeX = logo.getX() + iconH * 0.98f + 7.0f;
-        const float typeW = lrc::ui::logotype::draw (g, { typeX, y - typeH * 0.5f }, typeH, lrc::ui::logotype::Style {}, ink);
+        drawBrandLogo (g, { logo.getX(), y - logoH * 0.5f, logoW, logoH }, ink);
         const bool compact = getWidth() < 1180;   // same breakpoint as resized(): less room before the keys
         const float gap = compact ? 9.0f : 12.0f;
-        const float lineX = typeX + typeW + gap;
+        const float lineX = logo.getX() + logoW + gap;
         g.setColour (bodyLine);
         g.drawVerticalLine ((int) lineX, y - 16.0f, y + 16.0f);
-        // the lens emblem (as on the website's product cards) when there is room, then the name
-        float nameX = lineX + gap;
-        if (! compact)
-        {
-            motifs::luppEmblem (g, { nameX, y - 15.0f, 45.0f, 30.0f }, 3.5f);
-            nameX += 45.0f + 10.0f;
-        }
-        g.setFont (headline (compact ? 22.0f : 24.0f));
-        g.setColour (ink);
-        g.drawText ("L.U.P.P.", juce::Rectangle<float> (nameX, y - 14.0f, 120.0f, 29.0f), juce::Justification::centredLeft);
+        motifs::luppEmblem (g, { lineX + gap, y - 15.0f, 45.0f, 30.0f }, 3.5f);
     }
 
     // Sidebar: same ivory, a hairline to the workspace and one above its anchor controls
@@ -765,18 +753,21 @@ void LuppEditor::paint (juce::Graphics& g)
     g.drawVerticalLine (sidebar.getRight(), (float) sidebar.getY(), (float) sidebar.getBottom());
     g.drawHorizontalLine (sidebarControls.getY(), (float) sidebar.getX() + 16.0f, (float) sidebar.getRight() - 16.0f);
 
-    // The empty sidebar below the references carries the lens motif, printed on the ivory
+    // The empty sidebar below the references carries the lens motif, printed faintly into
+    // its bottom corner like the motifs on the effect plugins' plates: standing on the
+    // hairline above the anchor controls and running off the side, so it never competes
+    // with the reference list
     {
         const auto free = juce::Rectangle<float> ((float) sidebar.getX(), (float) addButton.getBottom() + 12.0f,
-                                                  (float) sidebar.getWidth(), (float) sidebarControls.getY() - (float) addButton.getBottom() - 24.0f);
+                                                  (float) sidebar.getWidth(), (float) sidebarControls.getY() - (float) addButton.getBottom() - 12.0f);
         if (free.getHeight() > 150.0f)
         {
-            const float s = juce::jmin (free.getWidth() * 0.62f / 230.0f, free.getHeight() * 0.8f / 230.0f, 1.0f);
-            const auto c = free.getCentre();
-            g.beginTransparencyLayer (0.9f);
-            motifs::lens (g, motifs::place (c.x, c.y, -24.0f, s), ref, ochre);
-            motifs::spray (g, c.x + 105.0f * s, c.y - 95.0f * s, 24.0f, 1.05f * s / 0.9f, ochre, ref, mix);
-            motifs::fleck (g, c.x - 112.0f * s, c.y + 80.0f * s, -128.0f, 0.75f * s / 0.9f, mix, true);
+            const float s = juce::jmin (free.getWidth() * 0.85f / 230.0f, free.getHeight() * 0.9f / 230.0f, 1.1f);
+            const float cx = free.getRight() - 78.0f * s, cy = free.getBottom() - 70.0f * s;
+            juce::Graphics::ScopedSaveState save (g);
+            g.reduceClipRegion (free.getSmallestIntegerContainer());
+            g.beginTransparencyLayer (0.28f);
+            motifs::lens (g, motifs::place (cx, cy, -24.0f, s), ref.darker (0.3f), ochre);
             g.endTransparencyLayer();
         }
     }
@@ -831,7 +822,7 @@ void LuppEditor::resized()
         const bool compact = getWidth() < 1180;
         const int gap = compact ? 10 : 16;
         auto bar = topBar.reduced (compact ? 14 : 18, 15);
-        bar.removeFromLeft (compact ? 206 : 284);
+        bar.removeFromLeft (compact ? 172 : 186);   // logo | lens emblem (drawn in paint)
         topSeparators.push_back (bar.getX() - gap);
 
         helpButton.setBounds (bar.removeFromRight (34));

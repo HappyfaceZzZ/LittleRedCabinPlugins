@@ -2,6 +2,7 @@
   <a href="../../README.md">Hem</a> &nbsp;·&nbsp;
   <b>Krusning</b> &nbsp;·&nbsp;
   <a href="../Delay/README.md">Eko</a> &nbsp;·&nbsp;
+  <a href="../Saturator/README.md">Brasa</a> &nbsp;·&nbsp;
   <a href="../L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="../../Flora/README.md">FLORA</a>
 </p>
@@ -20,11 +21,11 @@ per algoritm att klicka på. Den stora bilden andas med ljudet. Kolumnen är gem
 Little Red Cabin-effekter (`Shared/UI/ModeColumn`). I värdprogrammet heter algoritmerna som förut.
 Bilderna ligger som SVG i `Shared/Resources/modes` och är inbäddade i pluginet.
 
-![Krusning](../../docs/screenshots/krusning-v3-classic.png)
+![Krusning](../../docs/screenshots/krusning-v4-classic.png)
 
 | Fokusband och autogain | Avancerat läge | Kompakt FLORA-modul |
 |---|---|---|
-| ![Band](../../docs/screenshots/krusning-v3-band.png) | ![Avancerat](../../docs/screenshots/krusning-v3-advanced.png) | ![Kompakt](../../docs/screenshots/krusning-v3-compact.png) |
+| ![Band](../../docs/screenshots/krusning-v4-band.png) | ![Avancerat](../../docs/screenshots/krusning-v4-advanced.png) | ![Kompakt](../../docs/screenshots/krusning-v4-compact.png) |
 
 ## Bygga
 
@@ -101,13 +102,18 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
 
 - **Classic**: tre röster med sinus-LFO och upp till 5 ms sving. Mjuk 9.5 kHz-dämpning i wet-vägen
   och full feedback. Den klassiska BBD-liknande chorusen.
-- **Ensemble**: byggd efter Boss CE-1 Chorus Ensemble från 1976. En enda BBD-röst som sveper
-  1,8–4,3 ms (vid Delay 14 ms) med triangel-LFO, och en BBD:s mörka filter (−6 dB vid 6 kHz,
-  −22 dB vid 12 kHz, mjuk lågbas under 100 Hz). Spread ger CE-1:ans och JC-120:ns stereobild:
-  vänster kanal blir det direkta ljudet och höger chorusrösten, så de möts i rummet. I mono
-  adderas de utan att släcka ut varandra. På originalet styr Intensity-ratten LFO-hastigheten
-  (0,4–2,9 Hz), här Rate. "Ensemble 76" (Rate 1,85 Hz, Mix 100 %) motsvarar Intensity 5.
-- **Dimension**: byggd efter Roland SDD-320 Dimension D från 1979. Två BBD-röster i exakt motfas
+- **Ensemble**: byggd efter Boss CE-1 Chorus Ensemble. En enda BBD-röst som sveper
+  1,8–4,3 ms (vid Delay 14 ms och Depth 50 %) med triangel-LFO. Röstens filter är anpassat efter
+  pedalen i läget med två pedaler: −6 dB vid 6 kHz, −10 dB vid 8 kHz och −18 dB vid 12 kHz. Där
+  finns alltså kvar lite luft ovanför 8 kHz. Röstens lågcut ligger vid 160 Hz, och det direkta
+  ljudet har ett mjukt lågcut vid 55 Hz, som pedalen. Varje sida är pedalens egen
+  utsignal: det direkta ljudet plus rösten, där rösten ligger 7,6 dB starkare (vid 500 Hz), som
+  pedalen mätt i läget med två pedaler. Det direkta ljudet ingår alltså i Ensembles våta signal,
+  och Mix 100 % ger hela pedalljudet. Spread 0 är en pedal (båda sidor lika). Full Spread är två
+  pedaler bredvid varandra, där höger sidas LFO ligger en kvarts varv efter vänster. På
+  originalet styr Intensity-ratten LFO-hastigheten (0,4–2,9 Hz), här Rate. "Ensemble Pedal"
+  (Rate 1,85 Hz, Depth 50 %, Mix 100 %, Spread 100 %) motsvarar Intensity 5.
+- **Dimension**: byggd efter Roland SDD-320 Dimension D. Två BBD-röster i exakt motfas
   med triangel-LFO och ett brant filter (rakt till 8 kHz). Varje sida får sin röst plus den andra
   rösten inverterad och svagare (V = a − k·b, H = b − k·a), och sidosignalen högpassas
   (24 dB/okt vid 150 Hz) så att basen förblir mono. Ger bredd med nästan ingen
@@ -123,9 +129,9 @@ Algoritmerna skiljer sig i själva DSP:n, inte bara i förinställda värden:
 Ensemble och Dimension är inställda efter mätningar, inte kretssimulerade. Samma vita brus kördes
 genom UAD:s modeller Brigade Chorus (CE-1) och Studio D Chorus (Dimension D) och genom Krusning
 (`LrcMeasure` och `tools/measure.py`, se testverktygen ovan). Fördröjningskurvor, LFO-form och hastighet,
-filterkurvor, motfas och korsröst stämmer inom några tiondels millisekunder och dB. Kvar som
-skillnad: CE-1:ans våta sida är ungefär 6 dB starkare än den torra, medan Krusning håller dem
-lika starka. För Dimension-knapparna stämmer fördröjning, hastighet, L/R-korrelation och
+filterkurvor, motfas och korsröst stämmer inom några tiondels millisekunder och dB. Ensemble följer nu
+pedalens tvåpedalsläge (Dual), med rösten starkare än det direkta ljudet. Den totala nivån är
+normerad till ungefär samma som insignalen, som för de andra algoritmerna. För Dimension-knapparna stämmer fördröjning, hastighet, L/R-korrelation och
 monoförlust med UAD:s modell. Kombinationerna med knapp 4 är ungefär 3 dB våtare än modellen,
 eftersom de annars inte blir lika breda.
 

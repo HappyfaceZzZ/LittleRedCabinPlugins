@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo_dark.png">
-    <img alt="Little Red Cabin" src="docs/screenshots/logo.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo-b-dark.png">
+    <img alt="Little Red Cabin" src="docs/screenshots/logo-b.png" width="360">
   </picture>
 </p>
 
@@ -9,6 +9,7 @@
   <b>Hem</b> &nbsp;·&nbsp;
   <a href="Plugins/Chorus/README.md">Krusning</a> &nbsp;·&nbsp;
   <a href="Plugins/Delay/README.md">Eko</a> &nbsp;·&nbsp;
+  <a href="Plugins/Saturator/README.md">Brasa</a> &nbsp;·&nbsp;
   <a href="Plugins/L.U.P.P/README.md">L.U.P.P</a> &nbsp;·&nbsp;
   <a href="Flora/README.md">FLORA</a>
 </p>
@@ -33,14 +34,14 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/krusning-v3-classic.png" alt="Krusning"></a>
+      <a href="Plugins/Chorus/README.md"><img src="docs/screenshots/krusning-v4-classic.png" alt="Krusning"></a>
       <h3><a href="Plugins/Chorus/README.md">Krusning</a></h3>
       Ringar på vattnet: en varm stereo-chorus med tre algoritmer: <b>Classic</b>, <b>Ensemble</b> och <b>Dimension</b>.
       Fokusband, autogain, 16 förinställningar, A/B och smart slumpning.
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
     <td width="50%" valign="top">
-      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v3-tape.png" alt="Eko"></a>
+      <a href="Plugins/Delay/README.md"><img src="docs/screenshots/eko-v4-tape.png" alt="Eko"></a>
       <h3><a href="Plugins/Delay/README.md">Eko</a></h3>
       Ett eko med tre algoritmer: <b>Tape</b> med glidande tonhöjd och bandmättnad, <b>Digital</b> rent
       och exakt, <b>Diffuse</b> som smetas ut mot en rumsklang. Ping-pong, tempo-synk, ducking, Freeze,
@@ -50,10 +51,18 @@ och lugna accentfärger. Varje effekt ska låta bra, vara ärlig och gå att lit
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="Plugins/L.U.P.P/README.md"><img src="Plugins/L.U.P.P/docs/images/lupp-hero-2.png" alt="L.U.P.P"></a>
+      <a href="Plugins/L.U.P.P/README.md"><img src="Plugins/L.U.P.P/docs/images/lupp-hero-3.png" alt="L.U.P.P"></a>
       <h3><a href="Plugins/L.U.P.P/README.md">L.U.P.P</a></h3>
       Referens- och A/B-plugin för mix och mastring. Växla mellan din mix och referenslåtar med
       matchad loudness, och jämför ton, bredd, dynamik och fas band för band.
+      <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
+    </td>
+    <td width="50%" valign="top">
+      <a href="Plugins/Saturator/README.md"><img src="docs/screenshots/brasa-v2-tube.png" alt="Brasa"></a>
+      <h3><a href="Plugins/Saturator/README.md">Brasa</a> <sup>under arbete</sup></h3>
+      En mättare med sex typer som väljs med bilder: <b>Tape</b>, <b>Tube</b>, <b>Iron</b>, <b>Clip</b>,
+      <b>Phone</b> och <b>Saw</b>. Fyra rattar (Drive, Tone, Dynamics, Mix), 4x översampling med fasrätt
+      torr signal, en display med kurva och övertoner. Fokusband, autogain, 18 förinställningar.
       <br><br><code>VST3</code> <code>Standalone</code> <code>Windows</code>
     </td>
   </tr>
@@ -74,6 +83,7 @@ Visual Studio). JUCE 8.0.18 laddas ned automatiskt av CMake.
 |---|---|---|
 | Krusning | `build.bat` | `build\LRCChorus_artefacts\Release\VST3\Krusning.vst3` |
 | Eko | `build.bat` (samma bygge) | `build\LRCDelay_artefacts\Release\VST3\Eko.vst3` |
+| Brasa | `build.bat` (samma bygge) | `build\LRCSaturator_artefacts\Release\VST3\Brasa.vst3` |
 | L.U.P.P | `cmake -S Plugins\L.U.P.P -B Plugins\L.U.P.P\build -G Ninja -DCMAKE_BUILD_TYPE=Release` och sedan `cmake --build Plugins\L.U.P.P\build` | `Plugins\L.U.P.P\build\LUPP_artefacts\Release\VST3\L.U.P.P.vst3` |
 
 Installera genom att kopiera `.vst3`-mappen till `C:\Program Files\Common Files\VST3\`
@@ -83,7 +93,7 @@ Installera genom att kopiera `.vst3`-mappen till `C:\Program Files\Common Files\
 
 ```
 Shared/          gemensam grund för effekterna
-  Audio/           ren C++-DSP: effektmodul, fördröjning, filter, modulation, fokusband, autogain
+  Audio/           ren C++-DSP: effektmodul, fördröjning, filter, modulation, översampling, fokusband, autogain
   Parameters/      parameterdefinitioner, gemensamma parametrar, JUCE-brygga
   Presets/         förinställningar och A/B
   Randomization/   slumpprofiler, motor och lås
@@ -92,12 +102,14 @@ Shared/          gemensam grund för effekterna
   Resources/       typsnitt (SIL OFL) och varumärkesfiler (brand/source)
 Effects/Chorus/  Krusnings DSP, parametrar, förinställningar och editorer
 Effects/Delay/   Ekos (delay) DSP, parametrar, förinställningar och editorer
+Effects/Saturator/ Brasas (mättare) DSP, parametrar, förinställningar och editor
 Plugins/
   Chorus/          VST3/Standalone-skal för Krusning
   Delay/           VST3/Standalone-skal för Eko
+  Saturator/       VST3/Standalone-skal för Brasa
   L.U.P.P/         L.U.P.P, ett fristående CMake-projekt
 Flora/           designanteckningar för FLORA
-Tests/           tester för den gemensamma grunden, Krusning och Eko
+Tests/           tester för den gemensamma grunden, Krusning, Eko och Brasa
 docs/            skärmdumpar
 ```
 
